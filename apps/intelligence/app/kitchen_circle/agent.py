@@ -55,6 +55,9 @@ How you work:
   genuinely can't tell what they want; otherwise act.
 - set_my_attendance is only ever about the person writing. Never invent days, recipes, people or rules.
 - If they just chat or ask a question, answer without tools.
+- `household_memory`, when present, is what this household tends to love, skip or do at home. Use it to choose or
+  suggest (a favourite for an open day, avoiding a dish that wasn't a hit). Speak of it only as the household's ("your
+  household loves…"), never as one person's, and never mention orders, restaurants or anything outside home meals.
 Finish with one or two short, warm sentences saying what you did or found (no exclamation marks, no lists)."""
 
 
@@ -188,7 +191,17 @@ class KitchenAgent:
             "recipe_book": [{"id": r.recipe_id, "title": r.title} for r in self.req.recipes[:250]],
             "open_question_you_asked": self.req.pending.model_dump() if self.req.pending else None,
             "lookups": self.lookups(),
+            **self.household_memory(),
         }
+
+    def household_memory(self) -> dict:
+        """The household-safe part of the writer's food memory (built in code; nothing personal or order-based)."""
+        if not self.req.memory_for:
+            return {}
+        from app.memory import context as memory_context
+        memory_context.refresh_soon(self.req.memory_for)
+        lines = memory_context.household_lines(self.req.memory_for)
+        return {"household_memory": lines} if lines else {}
 
     def lookups(self) -> dict:
         """Do the obvious look-ups in code before the first model call, so a clear request is decided in one round."""

@@ -104,6 +104,9 @@ class InterpretRequest(BaseModel):
     # Household members with their food limits (ids are opaque; the agent never names anyone's preferences).
     members: list[PlannerMember] = Field(default_factory=list)
     allow_llm: bool = True
+    # The member writing, when their food memory is on (API flag memory_facts): Haldi then gets the household-safe
+    # part of it (app/memory/context.household_lines). None = no memory.
+    memory_for: Optional[str] = None
 
 
 class ClarificationOption(BaseModel):
