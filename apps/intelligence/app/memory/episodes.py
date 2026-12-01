@@ -105,6 +105,24 @@ def _from_kitchen_circle(events: list[dict], today: date) -> tuple[list[dict], l
     return meals, eat_out
 
 
+def _from_logged(logged: dict) -> list[dict]:
+    """Meals the person told us about (Haldi "log a meal"): eaten at home or out, on a given day."""
+    out = []
+    for key, m in sorted(logged.items()):
+        try:
+            day = date.fromisoformat(str(m.get("day")))
+        except ValueError:
+            continue
+        name = clean_name(str(m.get("dish") or ""))
+        if not name:
+            continue
+        out.append({"id": f"logged:{key}", "source": "logged", "where": m.get("where") if m.get("where") in ("home", "out") else "home",
+                    "day": day.isoformat(), "weekday": WEEKDAYS[day.weekday()], "slot": None,
+                    "dishes": [{"name": name, "dish_id": None, **dish_profile(name)}], "status": "confirmed", "confidence": 1.0,
+                    "outcome": None, "household_id": None, "occasion": None})
+    return out
+
+
 def _replace_planned_by_orders(meals: list[dict], orders: list[dict]) -> None:
     """X7 (PRD §5.5): a dinner or late-night order on a day whose home meal nobody confirmed means this person
     didn't eat that meal. KitchenCircle plans one untimed meal a day, so lunch orders leave it alone; a confirmed
@@ -122,5 +140,6 @@ def build(user_id: str, today: Optional[date] = None) -> dict[str, list[dict]]:
     meals, eat_out = _from_kitchen_circle(store.get_usage(user_id, "kc_events", []) or [], today)
     orders = _from_orders(brain_orders.load(user_id))
     _replace_planned_by_orders(meals, orders)
-    episodes = sorted(orders + meals, key=lambda e: e["day"])
+    logged = _from_logged(store.get_usage(user_id, "logged_meals", {}) or {})
+    episodes = sorted(orders + meals + logged, key=lambda e: e["day"])
     return {"episodes": episodes, "eat_out": eat_out}

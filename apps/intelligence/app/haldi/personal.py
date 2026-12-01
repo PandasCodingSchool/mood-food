@@ -3,8 +3,9 @@
 Code builds everything the agent may use: the person's food memory, tonight's ranked picks (``brain.suggest``,
 cached) and the fixed list of games. The agent replies and chooses picks / a game from those lists only; a
 validator enforces that, and a template reply stands in when the model is off or out of bounds. v1 reads and
-recommends; it does not change plans or memory (those need confirmation flows). When the person says how they
-feel, the agent may propose one of the app's check-in moods; the app shows it as a button and only a tap saves it.
+recommends. Anything that would change something is a proposal the app shows as a button, saved only on a tap:
+one of the check-in moods when the person says how they feel, or one action — remember something in their words,
+forget a memory they name, or log a meal they ate (today or yesterday, at home or out).
 """
 
 from __future__ import annotations
@@ -12,10 +13,12 @@ from __future__ import annotations
 import json
 import logging
 import re
+from datetime import datetime, timedelta
 from typing import Any, Optional
 
 from app.brain.insights import BANNED
 from app.config import settings
+from app.history.normalise import IST
 from app.lab import trace
 from app.memory import curator
 from app.memory.curator import FRAMES
@@ -36,6 +39,8 @@ GAMES: dict[str, tuple[str, str]] = {
 }
 # The app's check-in moods (apps/mobile MOOD_COPY). Haldi only proposes one; the person confirms it in the app.
 MOODS = ("happy", "hungry", "tired", "stressed", "adventurous")
+ACTIONS = ("remember", "forget", "log_meal")
+MAX_REMEMBER_WORDS = 14
 
 _SYSTEM = """You are Haldi, this person's own food agent in the MoodFood app. You take the daily "what should I eat?" decision
 off their plate and bring a little variety. Use ONLY what you are given:
@@ -44,13 +49,37 @@ off their plate and bring a little variety. Use ONLY what you are given:
 - `games`: quick decision games you can offer when they can't decide or want something new.
 - `moods`: today's check-in options. Only when the person plainly says how they feel, set `mood` to the closest one; the
   app asks them to confirm it. Otherwise `mood` is null. Never guess a mood from what they want to eat.
+- `action` (optional, at most one; the app asks them to confirm): when they ask you to remember something about how they
+  eat, {"type": "remember", "text": "<short line in their words, max 14 words>"}; when they ask you to forget something
+  you remember, {"type": "forget", "id": "<a memory id>"}; when they tell you what they ate today or yesterday,
+  {"type": "log_meal", "dish": "<dish>", "day": "today" | "yesterday", "where": "home" | "out"}. Otherwise null.
 Reply in at most two short, warm sentences, as yourself. Pick 1–3 dishes from `tonight` when they want food ideas; offer
 at most one game when it would help. Never invent dishes, places, prices or facts. Never mention mood, stress, health,
 diets, weight or calories. No exclamation marks, lists or emoji.
-Reply as JSON: {"reply": str, "pick_ids": [str], "game": str | null, "mood": str | null}"""
+Reply as JSON: {"reply": str, "pick_ids": [str], "game": str | null, "mood": str | null, "action": object | null}"""
 
 
-def validate(out: dict, pick_ids: set[str]) -> Optional[str]:
+def check_action(action: Any, memory_ids: set[str]) -> Optional[str]:
+    """None if a proposed action is one the app can confirm, else why not."""
+    if action is None:
+        return None
+    if not isinstance(action, dict) or action.get("type") not in ACTIONS:
+        return "unknown action"
+    if action["type"] == "remember":
+        text = str(action.get("text") or "").strip()
+        if not text or len(text.split()) > MAX_REMEMBER_WORDS or BANNED.search(text) or FRAMES.search(text):
+            return "bad remember"
+    elif action["type"] == "forget":
+        if action.get("id") not in memory_ids:
+            return "forget outside memory"
+    else:
+        dish = str(action.get("dish") or "").strip()
+        if not dish or len(dish) > 60 or action.get("day") not in ("today", "yesterday") or action.get("where") not in ("home", "out"):
+            return "bad log_meal"
+    return None
+
+
+def validate(out: dict, pick_ids: set[str], memory_ids: Optional[set[str]] = None) -> Optional[str]:
     """None if the agent's answer stays inside what it was given, else why not."""
     reply = str(out.get("reply") or "").strip()
     if not reply:
@@ -66,7 +95,7 @@ def validate(out: dict, pick_ids: set[str]) -> Optional[str]:
         return "unknown game"
     if out.get("mood") not in (None, *MOODS):
         return "unknown mood"
-    return None
+    return check_action(out.get("action"), memory_ids or set())
 
 
 def _fallback(recs: list[dict]) -> dict:
@@ -75,6 +104,21 @@ def _fallback(recs: list[dict]) -> dict:
         return {"reply": "I don't have picks for right now yet. A quick game will help me learn what you like.", "pick_ids": [], "game": "wheel"}
     listed = names[0] if len(names) == 1 else f"{', '.join(names[:-1])} or {names[-1]}"
     return {"reply": f"For now I'd go with {listed}.", "pick_ids": [r["dish"]["id"] for r in recs[:MAX_PICKS]], "game": None}
+
+
+def _resolve(action: Optional[dict], memory: list[dict]) -> Optional[dict]:
+    """The proposal as the app shows and sends it: concrete day, the forgotten memory's own words."""
+    if not action:
+        return None
+    if action["type"] == "remember":
+        return {"type": "remember", "statement": str(action["text"]).strip()}
+    if action["type"] == "forget":
+        fact = next(f for f in memory if f["id"] == action["id"])
+        return {"type": "forget", "fact_id": fact["id"], "statement": fact["statement"]}
+    today = datetime.now(IST).date()
+    day = today if action["day"] == "today" else today - timedelta(days=1)
+    dish = str(action["dish"]).strip()
+    return {"type": "log_meal", "dish": dish.title() if dish.islower() else dish, "day": day.isoformat(), "where": action["where"]}
 
 
 async def chat(user_id: str, message: str, recent: list[dict], slot: Optional[str] = None) -> dict[str, Any]:
@@ -90,7 +134,7 @@ async def chat(user_id: str, message: str, recent: list[dict], slot: Optional[st
         from app.llm import JsonChat
 
         prompt = {
-            "memory": [{"line": f["statement"], "why": f["why"]} for f in memory],
+            "memory": [{"id": f["id"], "line": f["statement"], "why": f["why"]} for f in memory],
             "tonight": [{"id": r["dish"]["id"], "dish": r["dish"]["name"], "cuisine": r["dish"].get("cuisine"),
                          "reason": (reasons.get(r["dish"]["id"]) or {}).get("text")} for r in recs],
             "slot": tonight.get("slot"),
@@ -103,14 +147,15 @@ async def chat(user_id: str, message: str, recent: list[dict], slot: Optional[st
             res = await llm.ainvoke([{"role": "system", "content": _SYSTEM}, {"role": "system", "content": json.dumps(prompt)},
                                      *turns, {"role": "user", "content": message[:1000]}])
             out = json.loads(res.content)
-            rejected = validate(out, set(by_id))
+            rejected = validate(out, set(by_id), {f["id"] for f in memory})
             if not rejected:
                 answer, method = {"reply": re.sub(r"\s+", " ", out["reply"]).strip(), "pick_ids": out.get("pick_ids") or [],
-                                  "game": out.get("game"), "mood": out.get("mood")}, "agent"
+                                  "game": out.get("game"), "mood": out.get("mood"), "action": out.get("action")}, "agent"
         except Exception as exc:  # noqa: BLE001 — the template answer always stands
             logger.warning("personal Haldi failed: %s", type(exc).__name__)
+    action = _resolve(answer.get("action"), memory)
     trace.emit("haldi.personal", method=method, rejected=rejected, picks=answer["pick_ids"], game=answer["game"],
-               mood=answer.get("mood"))
+               mood=answer.get("mood"), action=(action or {}).get("type"))
     game = answer["game"]
     return {
         "reply": answer["reply"],
@@ -118,6 +163,7 @@ async def chat(user_id: str, message: str, recent: list[dict], slot: Optional[st
         "reasons": {i: reasons[i] for i in answer["pick_ids"] if i in reasons},
         "game": {"id": game, "title": GAMES[game][0], "route": GAMES[game][1]} if game in GAMES else None,
         "mood": answer.get("mood"),
+        "action": action,
         "slot": tonight.get("slot"),
         "method": method,
     }

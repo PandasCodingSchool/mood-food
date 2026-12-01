@@ -12,7 +12,7 @@ import { MOOD_COPY } from '../src/constants/copy';
 import { useLiveMood } from '../src/context/LiveMood';
 import { useFlag } from '../src/hooks/useFlags';
 import { moodFromCheckin } from '../src/hooks/useLiveMoodContext';
-import { askHaldi, setTodaysFeeling, type HaldiAnswer, type HaldiTurn } from '../src/services/haldi';
+import { applyHaldiAction, askHaldi, setTodaysFeeling, type HaldiAction, type HaldiAnswer, type HaldiTurn } from '../src/services/haldi';
 import { getTodayCheckin } from '../src/services/moodState';
 
 type Message = { role: 'user'; text: string } | { role: 'haldi'; text: string; answer?: HaldiAnswer };
@@ -20,6 +20,11 @@ type Message = { role: 'user'; text: string } | { role: 'haldi'; text: string; a
 const STARTERS = ['What should I eat tonight?', 'Something new for dinner', "I can't decide"];
 const MOODS: Mood[] = ['happy', 'hungry', 'tired', 'stressed', 'adventurous'];
 const cap = (w: string) => w[0].toUpperCase() + w.slice(1);
+const actionLabel = (a: HaldiAction) =>
+  a.type === 'remember' ? `Remember: “${a.statement}”`
+    : a.type === 'forget' ? `Forget: “${a.statement}”`
+      : `Log ${a.dish} · ${a.day === new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10) ? 'today' : 'yesterday'} · ${a.where === 'home' ? 'at home' : 'out'}`;
+const ACTION_DONE = { remember: 'Remembered', forget: 'Forgotten', log_meal: 'Logged' } as const;
 
 export default function HaldiScreen() {
   const router = useRouter();
@@ -30,6 +35,8 @@ export default function HaldiScreen() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  /** Message indexes whose proposed action was applied. */
+  const [applied, setApplied] = useState<Set<number>>(new Set());
   /** Today's check-in mood, or null before one is saved today. */
   const [feeling, setFeeling] = useState<Mood | null>(null);
   const scroll = useRef<ScrollView>(null);
@@ -73,6 +80,16 @@ export default function HaldiScreen() {
     else toast(`Saved · feeling ${MOOD_COPY[mood].lower} today`);
   };
 
+  const confirm = async (i: number, action: HaldiAction) => {
+    if (busy) return;
+    setBusy(true);
+    const ok = await applyHaldiAction(action);
+    setBusy(false);
+    if (!ok) return toast("Couldn't do that — try again");
+    setApplied((s) => new Set(s).add(i));
+    toast(ACTION_DONE[action.type]);
+  };
+
   const bubble = (m: Message, i: number) => {
     const mine = m.role === 'user';
     return (
@@ -98,6 +115,13 @@ export default function HaldiScreen() {
         ) : null}
         {m.role === 'haldi' && m.answer?.game ? (
           <Button label={`Play ${m.answer.game.title}`} size="sm" variant="glass" iconLeft="casino" onPress={() => router.push(m.answer!.game!.route as never)} />
+        ) : null}
+        {m.role === 'haldi' && m.answer?.action ? (
+          applied.has(i)
+            ? <Text variant="caption12" tone="ink2">{`✓ ${ACTION_DONE[m.answer.action.type]}`}</Text>
+            : <Button label={actionLabel(m.answer.action)} size="sm" variant="glass"
+                iconLeft={m.answer.action.type === 'forget' ? 'delete' : m.answer.action.type === 'log_meal' ? 'restaurant' : 'bookmark'}
+                disabled={busy} onPress={() => void confirm(i, m.answer!.action!)} />
         ) : null}
         {/* Only the latest reply's proposal: an older one would resurface whenever today's feeling changes. */}
         {m.role === 'haldi' && i === messages.length - 1 && m.answer?.mood && m.answer.mood !== feeling ? (

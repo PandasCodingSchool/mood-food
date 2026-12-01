@@ -12,7 +12,7 @@ export interface YourFood {
   recap: { title: string; lines: string[] };
   cards: {
     variety: { dishes: number; cuisines: number; new_dishes: string[]; new_count: number; last_month: { dishes: number; cuisines: number } };
-    home_vs_ordered: { home: number; ordered: number; planned_unconfirmed: number; weeks: Array<{ week_start: string; home: number; ordered: number }> };
+    home_vs_ordered: { home: number; ordered: number; eaten_out: number; planned_unconfirmed: number; weeks: Array<{ week_start: string; home: number; ordered: number }> };
     cuisines: { top: Array<{ cuisine: string; count: number }>; proteins: Array<{ protein: string; count: number }>; first_time: string[] };
     routines: string[];
     favourites: { loved_at_home: string[]; reordered: Array<{ name: string; times: number }> };
@@ -22,7 +22,7 @@ export interface YourFood {
 export interface JournalDay {
   day: string;
   checkin: { energy: number | null; stress: number | null; hunger: number | null; social: number | null; mood: Mood } | null;
-  meals: Array<{ name: string; source: 'order' | 'home'; status: 'confirmed' | 'planned' }>;
+  meals: Array<{ name: string; source: 'order' | 'home' | 'logged'; status: 'confirmed' | 'planned' }>;
 }
 
 export interface Journal {

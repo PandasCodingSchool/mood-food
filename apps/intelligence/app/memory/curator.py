@@ -30,7 +30,7 @@ MAX_WORDS = 14
 CACHE_KEY = "memory_curation"
 PAUSED_KEY = "memory_paused"            # bool: the person paused their memory
 PRIVATE_KEY = "memory_private"          # fact ids the person keeps out of the household
-EDIT_ACTIONS = ("delete", "correct", "household_off", "household_on", "pause", "resume", "forget_all")
+EDIT_ACTIONS = ("delete", "correct", "remember", "household_off", "household_on", "pause", "resume", "forget_all")
 # Mood is a food-choice context, never a problem food solves; and no health framing (PRD §10).
 FRAMES = re.compile(r"\b(sad|stress|stressed|anxious|lonely|depress\w*|comfort eat\w*|cope|coping|healthy|healthier|diet\w*|"
                     r"lose|losing|binge\w*|craving control)\b", re.I)
@@ -235,6 +235,21 @@ def apply_edit(user_id: str, payload: dict) -> None:
         return
     if action in ("pause", "resume"):
         store.set_usage(user_id, PAUSED_KEY, action == "pause")
+        return
+    if action == "remember":
+        statement = str(payload.get("statement") or "").strip()[:200]
+        subject = re.sub(r"[^a-z0-9]+", " ", statement.lower()).strip()[:60]
+        if not subject:
+            return
+        now = _now()
+        # Something the person told us: their words, kept like a correction (never re-phrased, never goes dormant).
+        store.execute(
+            """INSERT INTO memory_facts (user_id, fact_id, kind, subject, statement, scope, status, corrected, first_seen, last_seen, updated_at)
+               VALUES (?, ?, 'told', ?, ?, 'personal', 'active', ?, ?, ?, ?)
+               ON CONFLICT (user_id, fact_id) DO UPDATE SET statement = excluded.statement, status = 'active', corrected = excluded.corrected,
+                 updated_at = excluded.updated_at""",
+            (user_id, f"told:{subject}", subject, statement, True, now, now, now),
+        )
         return
     if action == "forget_all":
         store.execute("UPDATE memory_facts SET status = 'user_deleted', corrected = ?, updated_at = ? WHERE user_id = ?",

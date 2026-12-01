@@ -74,3 +74,49 @@ def test_route_needs_the_sync_key_and_works(client, monkeypatch):
     assert resp.status_code == 200 and resp.json()["recommendations"]
     monkeypatch.setattr(settings, "sync_key", "secret")
     assert client.post("/api/haldi/personal", json={"user_id": "u1", "message": "x"}).status_code == 403
+
+
+MEMORY = [{"id": "loves:paneer tikka", "statement": "Loves Paneer Tikka", "why": "ordered 3×"}]
+
+
+@pytest.fixture
+def remembered(monkeypatch):
+    from app.memory import curator
+
+    monkeypatch.setattr(curator, "for_agent", lambda _u: MEMORY)
+
+
+@pytest.mark.parametrize("action,expected", [
+    ({"type": "remember", "text": "Vegetarian on Tuesdays"}, {"type": "remember", "statement": "Vegetarian on Tuesdays"}),
+    ({"type": "forget", "id": "loves:paneer tikka"}, {"type": "forget", "fact_id": "loves:paneer tikka", "statement": "Loves Paneer Tikka"}),
+])
+async def test_the_agent_may_propose_remember_or_forget(monkeypatch, remembered, action, expected):
+    monkeypatch.setattr(settings, "openai_api_key", "k")
+    with _agent({"reply": "Sure, noted.", "pick_ids": [], "game": None, "mood": None, "action": action}):
+        out = await personal.chat("u1", "remember this", [])
+    assert out["method"] == "agent" and out["action"] == expected
+
+
+async def test_a_logged_meal_gets_a_real_date(monkeypatch, remembered):
+    from datetime import datetime, timedelta
+
+    monkeypatch.setattr(settings, "openai_api_key", "k")
+    action = {"type": "log_meal", "dish": "Pav Bhaji", "day": "yesterday", "where": "out"}
+    with _agent({"reply": "Logged it for you to confirm.", "pick_ids": [], "game": None, "action": action}):
+        out = await personal.chat("u1", "had pav bhaji at a friend's yesterday", [])
+    yesterday = (datetime.now(personal.IST).date() - timedelta(days=1)).isoformat()
+    assert out["action"] == {"type": "log_meal", "dish": "Pav Bhaji", "day": yesterday, "where": "out"}
+
+
+@pytest.mark.parametrize("action", [
+    {"type": "forget", "id": "loves:made up"},                                   # not in their memory
+    {"type": "remember", "text": "Trying to lose weight this month"},           # health framing
+    {"type": "remember", "text": " ".join(["word"] * 20)},                      # too long
+    {"type": "log_meal", "dish": "Dosa", "day": "last week", "where": "home"},   # only today or yesterday
+    {"type": "order", "dish": "Dosa"},                                            # not an action Haldi has
+])
+async def test_bad_actions_fall_back_to_the_template(monkeypatch, remembered, action):
+    monkeypatch.setattr(settings, "openai_api_key", "k")
+    with _agent({"reply": "Okay.", "pick_ids": ["d0"], "game": None, "action": action}):
+        out = await personal.chat("u1", "do it", [])
+    assert out["method"] == "template" and out["action"] is None

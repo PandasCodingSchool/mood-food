@@ -83,6 +83,10 @@ def _variety(month_eps: list[dict], before: list[dict], last_month_eps: list[dic
             "last_month": {"dishes": len(_dishes(last_month_eps)), "cuisines": len(_cuisines(last_month_eps))}}
 
 
+def _at_home(e: dict) -> bool:
+    return e["source"] == "home" or (e["source"] == "logged" and e.get("where") == "home")
+
+
 def _home_vs_ordered(month_eps: list[dict], planned_home: int, month: str) -> dict:
     first, last = bounds(month)
     weeks = []
@@ -90,10 +94,11 @@ def _home_vs_ordered(month_eps: list[dict], planned_home: int, month: str) -> di
     while start <= last:
         end = start + timedelta(days=6)
         week = [e for e in month_eps if max(start, first).isoformat() <= e["day"] <= min(end, last).isoformat()]
-        weeks.append({"week_start": max(start, first).isoformat(), "home": sum(e["source"] == "home" for e in week),
+        weeks.append({"week_start": max(start, first).isoformat(), "home": sum(_at_home(e) for e in week),
                       "ordered": sum(e["source"] == "order" for e in week)})
         start = end + timedelta(days=1)
-    return {"home": sum(e["source"] == "home" for e in month_eps), "ordered": sum(e["source"] == "order" for e in month_eps),
+    return {"home": sum(_at_home(e) for e in month_eps), "ordered": sum(e["source"] == "order" for e in month_eps),
+            "eaten_out": sum(e["source"] == "logged" and e.get("where") == "out" for e in month_eps),
             "planned_unconfirmed": planned_home, "weeks": weeks}
 
 

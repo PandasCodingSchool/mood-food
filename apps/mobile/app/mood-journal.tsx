@@ -92,7 +92,7 @@ export default function MoodJournalScreen() {
           <View key={`${m.name}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Icon name={m.source === 'order' ? 'shopping_bag' : 'kitchen'} size={16} tone="ink2" />
             <Text variant="body14" style={{ flex: 1 }}>{m.name}</Text>
-            <Text variant="caption12" tone="ink2">{m.source === 'order' ? 'Ordered' : m.status === 'planned' ? 'Planned at home' : 'Home'}</Text>
+            <Text variant="caption12" tone="ink2">{m.source === 'order' ? 'Ordered' : m.source === 'logged' ? 'You logged' : m.status === 'planned' ? 'Planned at home' : 'Home'}</Text>
           </View>
         ))}
         {confirming === d.day ? (

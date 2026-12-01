@@ -36,7 +36,9 @@ def _title(text: str) -> str:
 
 
 def allowed_sources(consents: dict) -> set[str]:
-    return {src for src, scope in (("order", "orders"), ("home", "home_meals")) if consents.get(scope) is True}
+    """Meals the person logged themselves count whenever memory has any source on."""
+    sources = {src for src, scope in (("order", "orders"), ("home", "home_meals")) if consents.get(scope) is True}
+    return sources | {"logged"} if sources else sources
 
 
 def build(user_id: str, episodes: list[dict], eat_out: list[dict], today: Optional[date] = None) -> list[dict[str, Any]]:
@@ -104,7 +106,7 @@ def build(user_id: str, episodes: list[dict], eat_out: list[dict], today: Option
             add("order_day", weekday, f"Orders in most on {_title(weekday)}s", {"support": n, "orders_that_day": n, "share_pct": round(n / len(orders) * 100)})
 
     # Rhythm: home vs ordered, last 30 days, only with both consents.
-    if sources == {"order", "home"}:
+    if {"order", "home"} <= sources:
         since = (today - timedelta(days=RHYTHM_WINDOW_DAYS)).isoformat()
         recent = [e for e in eaten if e["day"] >= since]
         home = sum(e["source"] == "home" for e in recent)

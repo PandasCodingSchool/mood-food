@@ -65,7 +65,7 @@ export default function YourFoodScreen() {
 
         <SectionHeader title="Home and ordered" />
         <Surface radius={22} padding={16} style={{ marginHorizontal: space.gutter, gap: 10 }}>
-          <Text variant="body14">{`${plural(h.home, 'home-cooked meal')} · ${h.ordered} ordered in`}</Text>
+          <Text variant="body14">{`${plural(h.home, 'home-cooked meal')} · ${h.ordered} ordered in${h.eaten_out ? ` · ${h.eaten_out} eaten out` : ''}`}</Text>
           {h.weeks.map((w) => (
             <View key={w.week_start} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text variant="caption12" tone="ink2" style={{ width: 52 }}>{new Date(`${w.week_start}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</Text>

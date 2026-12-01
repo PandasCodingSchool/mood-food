@@ -260,6 +260,16 @@ def _handle_consent(user_id: str, signal_id: int, payload: dict, context: dict) 
         store.set_usage(user_id, "consents", consents)
 
 
+def _handle_meal_logged(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
+    """A meal the person told Haldi about (API haldi actions): kept per signal, read by memory episodes."""
+    dish, day = str(payload.get("dish") or "").strip()[:80], str(payload.get("day") or "")[:10]
+    if not dish or len(day) != 10:
+        return
+    logged = store.get_usage(user_id, "logged_meals", {}) or {}
+    logged[str(signal_id)] = {"dish": dish, "day": day, "where": payload.get("where") if payload.get("where") in ("home", "out") else "home"}
+    store.set_usage(user_id, "logged_meals", logged)
+
+
 def _handle_mood_delete(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
     """The user deleted a day of their mood journal, or all of it (API your-food controller)."""
     from app.your_food import journal
@@ -345,6 +355,7 @@ _HANDLERS: dict[str, Callable[[str, int, dict, dict], None]] = {
     "consent": _handle_consent,
     "memory_edit": _handle_memory_edit,
     "mood_delete": _handle_mood_delete,
+    "meal_logged": _handle_meal_logged,
 }
 
 

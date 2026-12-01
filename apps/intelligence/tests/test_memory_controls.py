@@ -58,3 +58,23 @@ async def test_export_holds_episodes_memories_checkins_and_settings(client):
     statuses = {m["id"]: m["status"] for m in out["memories"]}
     assert statuses["loves:paneer butter masala"] == "user_deleted"
     assert "checkins" in out and out["kept_out_of_household"] == []
+
+
+async def test_remember_keeps_their_words_and_survives_curation():
+    await _memory()
+    _edit(940, {"action": "remember", "statement": "Vegetarian on Tuesdays"})
+    await curator.curate(U, refresh=True, today=TODAY)
+    told = next(f for f in curator.facts(U) if f["id"] == "told:vegetarian on tuesdays")
+    assert told["statement"] == "Vegetarian on Tuesdays" and told["why"] == "you told us"
+
+
+def test_a_logged_meal_is_an_episode_and_counts_in_your_food():
+    from app.your_food import summary
+
+    _seed([], [], consents={"orders": True})
+    learner.apply_signal(U, {"id": 950, "type": "meal_logged", "payload": {"dish": "Pav Bhaji x2", "day": "2026-12-05", "where": "out"}, "context": {}})
+    learner.apply_signal(U, {"id": 951, "type": "meal_logged", "payload": {"dish": "Khichdi", "day": "2026-12-06", "where": "home"}, "context": {}})
+    eps = episodes.build(U, TODAY)["episodes"]
+    assert [(e["source"], e["where"], e["dishes"][0]["name"]) for e in eps] == [("logged", "out", "Pav Bhaji"), ("logged", "home", "Khichdi")]
+    h = summary.summary(U, "2026-12", TODAY)["cards"]["home_vs_ordered"]
+    assert (h["home"], h["ordered"], h["eaten_out"]) == (1, 0, 1)
