@@ -19,6 +19,7 @@ import { SocialModule } from './social/social.module.js';
 import { SwiggyModule } from './swiggy/swiggy.module.js';
 import { RequestContextInterceptor } from './common/request-context.js';
 import { FlagsModule } from './flags/flags.controller.js';
+import { MemoryModule } from './memory/memory.controller.js';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { FlagsModule } from './flags/flags.controller.js';
     DiyModule,
     MiscModule,
     FlagsModule,
+    MemoryModule,
   ],
   providers: [
     // Order matters: rate-limit before auth so floods never reach the session lookup.

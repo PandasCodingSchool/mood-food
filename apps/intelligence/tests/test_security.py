@@ -43,6 +43,7 @@ def test_production_without_key_fails_closed(client, monkeypatch):
     ("post", "/api/learn/signals"),
     ("post", "/api/learn/purge"),
     ("get", "/api/learn/llm-costs"),
+    ("get", "/api/memory/u1"),
 ])
 def test_learning_routes_require_sync_key(client, keys, method, path):
     headers = {"Authorization": "Bearer svc-secret"}

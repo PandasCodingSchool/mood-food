@@ -461,6 +461,40 @@ Original scope:
 
 ---
 
+## 13A. The memory curator agent (first agent; Phases 1–2)
+
+The first of two agents (the second, a team-facing analyst over the Phase 0 metrics, waits for real traffic).
+**Rule: code computes, the agent decides and writes.** The agent never counts, sums or reads raw rows.
+
+```text
+signals ─▶ episodes (code) ─▶ candidate memories (code, consent-filtered, each with support + evidence)
+                                        │
+                     existing memories + user edits ─┤
+                                        ▼
+                         curator agent (LLM): keep / drop / merge, phrase warmly, ≤ 12
+                                        ▼
+                    validator (code) ─▶ memory_facts ─▶ GET /api/memory (flag memory_facts)
+```
+
+| Piece | Where | What |
+| --- | --- | --- |
+| Episodes | `app/memory/episodes.py` | Orders (`food_orders`) + KitchenCircle home meals (`kc_events`: latest plan per day; feedback/attendance confirm or skip). Home dishes profiled via the catalogue by name. Planned-but-unconfirmed past meals count at confidence 0.6; future meals don't count. |
+| Candidates | `app/memory/candidates.py` | Deterministic: loved/reordered dishes, top cuisines across home + orders, eat-out weekdays, home-vs-ordered rhythm, explorer vs loyalist, "not keen on" from reactions/feedback, recent cravings from games. Each has `id` (stable per kind + subject), `support`, `evidence`, required consent (`orders` / `home_meals`), `scope`. |
+| Curator | `app/memory/curator.py` | One LLM call (cheap model, JSON): picks and phrases. Cached by a fingerprint of candidates + user edits, so a repeat view makes no call. Template fallback when the model is off or fails (fallbacks are not cached). `trace.emit` for the lab. |
+| Validator | `curator.validate` | Must cite a known candidate; no numbers outside it; ≤ 14 words; insight `BANNED` words plus mood-as-problem and health frames; never brings back a fact the user deleted; never rewrites a user-corrected fact. |
+| Store | `memory_facts` (intelligence) | Per PRD §6.3; deleted with the user (purge), kept across replays. |
+| Edits | `memory_edit` signals | API `PATCH/DELETE /api/memory/facts/:id` log a signal; the learner applies it. Replay-safe, audited. |
+| Gate | API | Flag `memory_facts` (per user) and consents; no consent = the candidate is never built. |
+
+Out of scope for this step: the mobile Your Food Memory screen (next), Haldi reading memory (Phase 3), mood-derived memories (need the `mood` consent screen first).
+
+**Status (2026-12-01): built behind `memory_facts` (off).** Intelligence `app/memory/` (episodes, candidates, curator), `memory_facts`
+(migration 0006), `GET /api/memory/{user}`, `memory_edit` signals; API `GET /api/memory`, `PATCH|DELETE /api/memory/facts/:id`.
+Verified live on a test guest: the agent phrased "Rajma chawal is a clear favorite." (why: "ordered 3×"), one model call recorded
+in `llm_calls` with user and request id, a repeat view made no call, a correction kept the user's words, a deleted memory did not
+come back on refresh, account deletion purged it. Not built yet: the mobile screen and the consent screen (until then only
+users with granted consents get memories), the X7 order-replaces-plan rule.
+
 ## 14. Decisions needed
 
 | # | Decision | Recommendation |

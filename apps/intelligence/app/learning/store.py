@@ -141,6 +141,24 @@ CREATE TABLE IF NOT EXISTS game_sessions (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- What the food memory remembers about a user (app/memory/curator.py).
+CREATE TABLE IF NOT EXISTS memory_facts (
+    user_id TEXT NOT NULL,
+    fact_id TEXT NOT NULL,            -- kind:subject, stable across curations
+    kind TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    statement TEXT NOT NULL,
+    scope TEXT NOT NULL,              -- personal | household
+    status TEXT NOT NULL,             -- active | dormant | user_deleted
+    corrected BOOLEAN NOT NULL DEFAULT FALSE,  -- the user rewrote it: the curator never changes the wording
+    support INTEGER NOT NULL DEFAULT 0,
+    evidence_json TEXT,
+    first_seen TEXT,                  -- UTC ISO-8601
+    last_seen TEXT,
+    updated_at TEXT,
+    PRIMARY KEY (user_id, fact_id)
+);
+
 -- Every OpenAI / JEV call, costed (app/learning/llm_calls.py).
 CREATE TABLE IF NOT EXISTS llm_calls (
     id TEXT PRIMARY KEY,
@@ -192,7 +210,7 @@ _STATE_TABLES = (
     "usage_stats", "signal_cursor", "mood_checkins", "recent_picks",
 )
 # Per-user rows that aren't learned state (replay leaves them alone; account deletion doesn't).
-_USER_LOG_TABLES = ("game_sessions", "recommendation_runs", "llm_calls")
+_USER_LOG_TABLES = ("game_sessions", "recommendation_runs", "llm_calls", "memory_facts")
 
 
 class Row(tuple):
@@ -354,7 +372,7 @@ def wipe_learned_state(user_id: str) -> None:
 
 def purge_user(user_id: str) -> None:
     """Delete everything stored for one user (account deletion): learned state
-    plus the logs of their game sessions, recommendation runs and model calls."""
+    plus the logs of their game sessions, recommendation runs and model calls, and their food memory."""
     wipe_learned_state(user_id)
     for table in _USER_LOG_TABLES:
         execute(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))

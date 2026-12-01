@@ -260,6 +260,13 @@ def _handle_consent(user_id: str, signal_id: int, payload: dict, context: dict) 
         store.set_usage(user_id, "consents", consents)
 
 
+def _handle_memory_edit(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
+    """The user corrected or deleted a food-memory fact (API memory controller)."""
+    from app.memory import curator
+
+    curator.apply_edit(user_id, payload)
+
+
 def _handle_blind_bet(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
     if payload.get("user_predicted_score") is not None:
         calibration.record_blind_bet(
@@ -326,6 +333,7 @@ _HANDLERS: dict[str, Callable[[str, int, dict, dict], None]] = {
     "kc_grocery_ordered": _kc("grocery_order"),
     "kc_pantry": _kc("pantry"),
     "consent": _handle_consent,
+    "memory_edit": _handle_memory_edit,
 }
 
 

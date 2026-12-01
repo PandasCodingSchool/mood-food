@@ -27,6 +27,7 @@ from app.routes.dish import router as dish_router
 from app.routes.game_assist import router as game_assist_router
 from app.routes.swiggy import router as swiggy_router
 from app.routes.learn import router as learn_router
+from app.routes.memory import router as memory_router
 from app.routes.recipe import router as recipe_router
 from app.routes.instamart import router as instamart_router
 from app.routes.moderation import router as moderation_router
@@ -110,6 +111,7 @@ for _router in (
     game_assist_router,
     swiggy_router,
     learn_router,
+    memory_router,
     recipe_router,
     instamart_router,
     moderation_router,

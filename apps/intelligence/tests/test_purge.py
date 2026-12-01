@@ -15,6 +15,7 @@ _ROWS = {
     "recent_picks": ("INSERT INTO recent_picks (user_id, signal_id, dish_id) VALUES (?, 1, 'in_001')",),
     "game_sessions": ("INSERT INTO game_sessions (id, user_id, game, status, state_json) VALUES (? || '-g', ?, 'wheel', 'done', '{}')", 2),
     "recommendation_runs": ("INSERT INTO recommendation_runs (request_id, user_id, mode) VALUES (? || '-r', ?, 'sos_home')", 2),
+    "memory_facts": ("INSERT INTO memory_facts (user_id, fact_id, kind, subject, statement, scope, status) VALUES (?, 'loves:x', 'loves', 'x', 'Loves X', 'personal', 'active')",),
     "llm_calls": ("INSERT INTO llm_calls (id, created_at, day, user_id, kind, provider, model, ok) VALUES (? || '-c', '2026-12-01T00:00:00Z', '2026-12-01', ?, 'k', 'openai', 'm', TRUE)", 2),
 }
 
