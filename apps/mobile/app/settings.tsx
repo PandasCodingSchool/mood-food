@@ -9,6 +9,7 @@ import { Button, FilterChip, ListRow, Screen, SegmentedControl, Surface, Text, u
 import { LoadingBlock, PoweredBySwiggy, TopBar } from '../src/components/v2';
 import { ALLERGIES, BUDGETS, CUISINES, DEFAULT_PREFS, DIETS } from '../src/constants/preferences';
 import { deleteAccount, fetchCurrentUser, logout, type AuthUser } from '../src/services/auth';
+import { useFlag } from '../src/hooks/useFlags';
 import { fetchPreferences, savePreferences, type UserPreferences } from '../src/services/preferences';
 
 type ListKey = 'diets' | 'allergies' | 'cuisines';
@@ -23,6 +24,7 @@ export default function SettingsScreen() {
   // Inline confirm (Alert.alert is a no-op on web).
   const [deleteStep, setDeleteStep] = useState<'idle' | 'confirm' | 'deleting'>('idle');
   const [deleteError, setDeleteError] = useState('');
+  const foodMemory = useFlag('memory_facts');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -104,6 +106,7 @@ export default function SettingsScreen() {
               'Account',
               <Surface style={{ marginHorizontal: space.gutter, paddingHorizontal: 6, paddingVertical: 2 }}>
                 <ListRow title="Swiggy account" meta={user?.swiggyLinked ? 'Connected' : 'Not linked'} onPress={() => router.push('/swiggy-connect')} divider />
+                {foodMemory ? <ListRow title="Food memory" subtitle="What we remember and what we use" onPress={() => router.push('/food-memory')} divider /> : null}
                 {user?.email ? (
                   <ListRow
                     title="Email"
