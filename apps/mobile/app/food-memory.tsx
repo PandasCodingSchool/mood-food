@@ -1,8 +1,9 @@
 // Your food memory: what the app remembers about how you eat (picked and phrased by the
 // memory curator agent from your orders and home meals), with the reason for each, and full
-// control: allow sources, rewrite a memory in your words, or make it forget one.
+// control: allow sources, rewrite a memory in your words, forget one, keep one out of the
+// household chat, pause memory, forget everything, or export all your data.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Share, TextInput, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { space } from '@moodfood/tokens';
@@ -10,8 +11,8 @@ import { Button, IconButton, Screen, SectionHeader, Surface, Text, Toggle, useTh
 import { ErrorBlock, LoadingBlock, TopBar } from '../src/components/v2';
 import { useFlag } from '../src/hooks/useFlags';
 import {
-  correctMemory, fetchConsents, fetchMemory, forgetMemory, saveConsents,
-  type Consents, type MemoryFact,
+  correctMemory, exportMyData, fetchConsents, fetchMemory, fetchMemoryState, forgetEverything, forgetMemory, saveConsents,
+  setHousehold, setPaused, type Consents, type MemoryFact, type MemoryState,
 } from '../src/services/memory';
 
 const GROUPS: Array<{ title: string; kinds: string[] }> = [
@@ -32,6 +33,8 @@ export default function FoodMemoryScreen() {
   const { colors, dark } = useTheme();
   const enabled = useFlag('memory_facts');
   const [facts, setFacts] = useState<MemoryFact[] | null>(null);
+  const [paused, setPausedState] = useState(false);
+  const [confirmForgetAll, setConfirmForgetAll] = useState(false);
   const [consents, setConsents] = useState<Consents | null>(null);
   // Off until the person turns a source on: consent is a clear yes, never a pre-ticked box.
   const [draftConsents, setDraftConsents] = useState({ orders: false, home_meals: false });
@@ -43,10 +46,11 @@ export default function FoodMemoryScreen() {
 
   const load = useCallback(async () => {
     setError(false);
-    const [c, f] = await Promise.all([fetchConsents(), fetchMemory()]);
-    if (!c || !f) setError(true);
+    const [c, m] = await Promise.all([fetchConsents(), fetchMemoryState()]);
+    if (!c || !m) setError(true);
     setConsents(c);
-    setFacts(f);
+    setFacts(m?.facts ?? null);
+    setPausedState(!!m?.paused);
   }, []);
   useFocusEffect(useCallback(() => void load(), [load]));
 
@@ -103,6 +107,25 @@ export default function FoodMemoryScreen() {
     setBusy(false);
   };
 
+  // Household / pause / forget-all all return the fresh memory.
+  const apply = async (call: Promise<MemoryState | null>, done?: string) => {
+    setBusy(true);
+    const m = await call;
+    setBusy(false);
+    if (!m) return toast("Couldn't save that — try again");
+    setFacts(m.facts);
+    setPausedState(m.paused);
+    if (done) toast(done);
+  };
+
+  const exportData = async () => {
+    setBusy(true);
+    const data = await exportMyData();
+    setBusy(false);
+    if (!data) return toast("Couldn't export right now — try again");
+    void Share.share({ title: 'My MoodFood data', message: JSON.stringify(data, null, 2) });
+  };
+
   const unanswered = consents && (consents.orders === null || consents.home_meals === null);
   const nothingAllowed = consents && consents.orders !== true && consents.home_meals !== true;
   const visible = (facts ?? []).filter((f) => f.id !== pending?.id);
@@ -131,9 +154,11 @@ export default function FoodMemoryScreen() {
           <View style={{ flex: 1, gap: 3 }}>
             <Text variant="bodyStrong15">{f.statement}</Text>
             <Text variant="caption12" tone="ink2">
-              {[f.why, f.corrected ? 'in your words' : null, f.scope === 'household' ? 'household' : null].filter(Boolean).join(' · ')}
+              {[f.why, f.corrected ? 'in your words' : null, f.scope === 'household' ? 'household' : null, f.household_ok ? null : 'only you'].filter(Boolean).join(' · ')}
             </Text>
           </View>
+          <IconButton icon={f.household_ok ? 'groups' : 'lock'} label={f.household_ok ? `Keep out of the household: ${f.statement}` : `Let the household see: ${f.statement}`}
+            size={36} onPress={() => void apply(setHousehold(f.id, !f.household_ok), f.household_ok ? 'Kept out of the household chat' : 'Back in the household chat')} />
           <IconButton icon="edit" label={`Rewrite: ${f.statement}`} size={36} onPress={() => setEditing({ id: f.id, text: f.statement })} />
           <IconButton icon="delete" label={`Forget: ${f.statement}`} size={36} onPress={() => forget(f)} />
         </View>
@@ -170,6 +195,14 @@ export default function FoodMemoryScreen() {
                   </View>
                 ))}
                 <Button label="Save" onPress={() => void allow(draftConsents)} loading={busy} />
+              </Surface>
+            ) : null}
+
+            {paused ? (
+              <Surface radius={22} padding={16} style={{ marginHorizontal: space.gutter, marginTop: 12, gap: 8 }}>
+                <Text variant="title19">Memory is paused</Text>
+                <Text variant="body14" tone="ink2">Haldi and your picks aren't using any of this, and nothing new is being remembered.</Text>
+                <Button label="Resume memory" size="sm" onPress={() => void apply(setPaused(false), 'Memory is back on')} loading={busy} style={{ alignSelf: 'flex-start' }} />
               </Surface>
             ) : null}
 
@@ -210,6 +243,29 @@ export default function FoodMemoryScreen() {
                     </View>
                   ))}
                   <Text variant="caption12" tone="ink2">Turning a source off stops new memories from it. Forget a memory to remove it for good.</Text>
+                </Surface>
+                <SectionHeader title="Your controls" />
+                <Surface radius={22} padding={16} style={{ marginHorizontal: space.gutter, gap: 14, marginBottom: 24 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="bodyStrong14">Pause memory</Text>
+                      <Text variant="caption12" tone="ink2">Nothing is used or learned until you turn it back on</Text>
+                    </View>
+                    <Toggle label="Pause memory" value={paused} onChange={(v) => void apply(setPaused(v), v ? 'Memory paused' : 'Memory is back on')} />
+                  </View>
+                  <Button label="Export my data" size="sm" variant="glass" iconLeft="ios_share" onPress={() => void exportData()} loading={busy} />
+                  {confirmForgetAll ? (
+                    <View style={{ gap: 8 }}>
+                      <Text variant="body13" tone="ink2">Forget every memory listed here, for good. New ones only form from what you eat next — pause memory to stop that too.</Text>
+                      <View style={{ flexDirection: 'row', gap: 8 }}>
+                        <Button label="Forget everything" size="sm" style={{ flex: 1 }} loading={busy}
+                          onPress={() => { setConfirmForgetAll(false); void apply(forgetEverything(), 'Forgot everything'); }} />
+                        <Button label="Keep" size="sm" variant="glass" style={{ flex: 1 }} onPress={() => setConfirmForgetAll(false)} />
+                      </View>
+                    </View>
+                  ) : (
+                    <Button label="Forget everything" size="sm" variant="glass" iconLeft="delete" onPress={() => setConfirmForgetAll(true)} />
+                  )}
                 </Surface>
               </>
             ) : null}

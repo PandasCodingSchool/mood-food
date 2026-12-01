@@ -13,7 +13,11 @@ export interface MemoryFact {
   why: string;
   first_seen: string | null;
   last_seen: string | null;
+  /** false = the person keeps this one out of the household chat. */
+  household_ok: boolean;
 }
+
+export interface MemoryState { facts: MemoryFact[]; paused: boolean }
 
 export type ConsentScope = 'orders' | 'home_meals' | 'mood' | 'share_tastes_household';
 /** `null` = not asked yet, which the memory treats as "no". */
@@ -29,8 +33,23 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T | null> 
 }
 
 export async function fetchMemory(refresh = false): Promise<MemoryFact[] | null> {
-  return (await call<{ facts: MemoryFact[] }>(`/memory${refresh ? '?refresh=true' : ''}`))?.facts ?? null;
+  return (await fetchMemoryState(refresh))?.facts ?? null;
 }
+
+export const fetchMemoryState = (refresh = false) => call<MemoryState>(`/memory${refresh ? '?refresh=true' : ''}`);
+
+/** Keep one memory out of the household chat, or let it back in. */
+export const setHousehold = (id: string, ok: boolean) =>
+  call<MemoryState>(`/memory/facts/${encodeURIComponent(id)}/household`, { method: 'POST', body: JSON.stringify({ ok }) });
+
+/** Pause memory (nothing used or learned) or resume it. */
+export const setPaused = (paused: boolean) => call<MemoryState>('/memory/pause', { method: 'POST', body: JSON.stringify({ paused }) });
+
+/** Forget everything remembered so far, for good. */
+export const forgetEverything = () => call<MemoryState>('/memory', { method: 'DELETE' });
+
+/** Everything we keep about you, as JSON (not behind a flag). */
+export const exportMyData = () => call<Record<string, unknown>>('/user/me/export');
 
 export async function correctMemory(id: string, statement: string): Promise<MemoryFact[] | null> {
   return (await call<{ facts: MemoryFact[] }>(`/memory/facts/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ statement }) }))?.facts ?? null;

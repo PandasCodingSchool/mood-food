@@ -34,7 +34,7 @@ test('memory is hidden until the memory_facts flag is on for the user', async ()
 
 test('reading the memory asks intelligence for this user and counts the view', async () => {
   const { controller, paths, tracked } = make();
-  assert.deepEqual(await controller.get(user, 'true'), { facts: [{ id: 'loves:rajma chawal' }] });
+  assert.deepEqual(await controller.get(user, 'true'), { facts: [{ id: 'loves:rajma chawal' }], paused: false });
   assert.deepEqual(paths, ['/api/memory/u1?refresh=true']);
   assert.deepEqual(tracked, ['memory_viewed']);
 });
@@ -53,4 +53,19 @@ test('edits are memory_edit signals, then the fresh memory is returned', async (
 
 test('an intelligence outage is a clean 503', async () => {
   assert.equal(await status(make({ down: true }).controller.get(user)), 503);
+});
+
+test('household, pause and forget-everything are memory_edit signals', async () => {
+  const { controller, appended, tracked } = make();
+  await controller.household(user, 'loves:rajma chawal', { ok: false });
+  await controller.pause(user, { paused: true });
+  await controller.pause(user, { paused: false });
+  await controller.forgetAll(user);
+  assert.deepEqual(appended.map((s) => s.payload), [
+    { fact_id: 'loves:rajma chawal', action: 'household_off' },
+    { action: 'pause' },
+    { action: 'resume' },
+    { action: 'forget_all' },
+  ]);
+  assert.deepEqual(tracked, ['memory_household_changed', 'memory_paused', 'memory_resumed', 'memory_forgotten_all']);
 });

@@ -28,6 +28,9 @@ logger = logging.getLogger("memory")
 MAX_FACTS = 12
 MAX_WORDS = 14
 CACHE_KEY = "memory_curation"
+PAUSED_KEY = "memory_paused"            # bool: the person paused their memory
+PRIVATE_KEY = "memory_private"          # fact ids the person keeps out of the household
+EDIT_ACTIONS = ("delete", "correct", "household_off", "household_on", "pause", "resume", "forget_all")
 # Mood is a food-choice context, never a problem food solves; and no health framing (PRD §10).
 FRAMES = re.compile(r"\b(sad|stress|stressed|anxious|lonely|depress\w*|comfort eat\w*|cope|coping|healthy|healthier|diet\w*|"
                     r"lose|losing|binge\w*|craving control)\b", re.I)
@@ -150,9 +153,19 @@ def _write(user_id: str, cands: list[dict], picked: list[dict], rows: dict[str, 
             store.execute("UPDATE memory_facts SET status = 'dormant', updated_at = ? WHERE user_id = ? AND fact_id = ?", (now, user_id, fact_id))
 
 
+def paused(user_id: str) -> bool:
+    return store.get_usage(user_id, PAUSED_KEY, False) is True
+
+
+def private_ids(user_id: str) -> set[str]:
+    return set(store.get_usage(user_id, PRIVATE_KEY, []) or [])
+
+
 async def curate(user_id: str, refresh: bool = False, today: Optional[date] = None) -> dict[str, Any]:
     """Bring the user's memory up to date with their evidence. Cached: the agent runs again only when the
-    candidates or the user's edits change (or ``refresh``)."""
+    candidates or the user's edits change (or ``refresh``). While memory is paused nothing new is learned."""
+    if paused(user_id):
+        return {"facts": facts(user_id), "method": None, "cached": True, "rejected": [], "paused": True}
     built = episodes_mod.build(user_id, today)
     rows = _rows(user_id)
     cands = [c for c in candidates_mod.build(user_id, built["episodes"], built["eat_out"], today)
@@ -160,7 +173,7 @@ async def curate(user_id: str, refresh: bool = False, today: Optional[date] = No
     key = _fingerprint(cands, rows)
     cached = store.get_usage(user_id, CACHE_KEY, {}) or {}
     if not refresh and cached.get("key") == key:
-        return {"facts": facts(user_id), "method": cached.get("method"), "cached": True, "rejected": []}
+        return {"facts": facts(user_id), "method": cached.get("method"), "cached": True, "rejected": [], "paused": False}
     corrected = [r for r in rows.values() if r["corrected"] and r["status"] != "user_deleted"]
     result = await _pick([c for c in cands if not rows.get(c["id"], {}).get("corrected")], corrected)
     _write(user_id, cands, result["memories"], rows)
@@ -168,7 +181,7 @@ async def curate(user_id: str, refresh: bool = False, today: Optional[date] = No
     # after a model failure is not, so the next view retries the agent.
     if result["method"] == "llm" or not settings.openai_api_key:
         store.set_usage(user_id, CACHE_KEY, {"key": key, "method": result["method"]})
-    return {"facts": facts(user_id), "method": result["method"], "cached": False, "rejected": result["rejected"]}
+    return {"facts": facts(user_id), "method": result["method"], "cached": False, "rejected": result["rejected"], "paused": False}
 
 
 def why(kind: str, evidence: dict) -> str:
@@ -191,8 +204,14 @@ def why(kind: str, evidence: dict) -> str:
     return ", ".join(parts)
 
 
+def for_agent(user_id: str) -> list[dict]:
+    """The memory an agent may use: nothing while the person has paused it."""
+    return [] if paused(user_id) else facts(user_id)
+
+
 def facts(user_id: str) -> list[dict]:
     """What the memory currently holds (active facts), strongest first."""
+    private = private_ids(user_id)
     rows = store.fetchall(
         "SELECT * FROM memory_facts WHERE user_id = ? AND status = 'active' ORDER BY corrected DESC, support DESC, fact_id",
         (user_id,),
@@ -202,15 +221,34 @@ def facts(user_id: str) -> list[dict]:
         evidence = json.loads(r["evidence_json"]) if r["evidence_json"] else {}
         out.append({"id": r["fact_id"], "kind": r["kind"], "statement": r["statement"], "scope": r["scope"],
                     "corrected": bool(r["corrected"]), "why": "you told us" if r["corrected"] and not evidence else why(r["kind"], evidence),
+                    "household_ok": r["fact_id"] not in private,
                     "first_seen": r["first_seen"], "last_seen": r["last_seen"]})
     return out
 
 
 def apply_edit(user_id: str, payload: dict) -> None:
-    """A user's edit (``memory_edit`` signal): delete forgets for good; correct keeps their words."""
-    fact_id = str(payload.get("fact_id") or "")
+    """A user's edit (``memory_edit`` signal): delete forgets for good; correct keeps their words; household_off/on
+    keeps a memory out of (or back in) the household chat; pause/resume stops or restarts all use and learning;
+    forget_all forgets everything remembered so far, for good."""
     action = payload.get("action")
-    if ":" not in fact_id or action not in ("delete", "correct"):
+    if action not in EDIT_ACTIONS:
+        return
+    if action in ("pause", "resume"):
+        store.set_usage(user_id, PAUSED_KEY, action == "pause")
+        return
+    if action == "forget_all":
+        store.execute("UPDATE memory_facts SET status = 'user_deleted', corrected = ?, updated_at = ? WHERE user_id = ?",
+                      (False, _now(), user_id))
+        store.set_usage(user_id, CACHE_KEY, {})
+        store.set_usage(user_id, PRIVATE_KEY, [])
+        return
+    fact_id = str(payload.get("fact_id") or "")
+    if ":" not in fact_id:
+        return
+    if action in ("household_off", "household_on"):
+        private = private_ids(user_id)
+        private = private | {fact_id} if action == "household_off" else private - {fact_id}
+        store.set_usage(user_id, PRIVATE_KEY, sorted(private))
         return
     statement = str(payload.get("statement") or "").strip()[:200]
     if action == "correct" and not statement:

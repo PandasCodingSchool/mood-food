@@ -80,7 +80,7 @@ def _fallback(recs: list[dict]) -> dict:
 async def chat(user_id: str, message: str, recent: list[dict], slot: Optional[str] = None) -> dict[str, Any]:
     from app.brain import suggest as sos
 
-    memory = curator.facts(user_id)
+    memory = curator.for_agent(user_id)
     tonight = await sos.suggest(user_id, slot=slot, count=MAX_PICKS)
     recs = tonight.get("recommendations") or []
     reasons = tonight.get("reasons") or {}

@@ -8,6 +8,7 @@ A past planned meal nobody confirmed counts at lower confidence; future meals do
 
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 from functools import lru_cache
 from typing import Any, Optional
@@ -17,6 +18,8 @@ from app.history.normalise import IST
 from app.learning import store
 
 PLANNED_CONFIDENCE = 0.6
+# Swiggy appends the quantity to item names ("Veg Biryani x2"); it is not part of the dish.
+QTY = re.compile(r"\s*[x×]\s*\d+\s*$", re.I)
 COOKED_STATES = {"planned", "locked"}
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
@@ -42,6 +45,10 @@ def dish_profile(name: str, dish_id: Optional[str] = None) -> dict[str, Optional
             "protein": profile.get("protein") if profile.get("protein") not in (None, "none") else None}
 
 
+def clean_name(name: str) -> str:
+    return QTY.sub("", name).strip()
+
+
 def _from_orders(orders: list[dict]) -> list[dict]:
     out = []
     for o in orders:
@@ -53,7 +60,7 @@ def _from_orders(orders: list[dict]) -> list[dict]:
         for it in o.get("items") or []:
             p = it.get("profile") or {}
             cuisine, protein = p.get("cuisine"), p.get("protein")
-            dishes.append({"name": it["name"], "dish_id": it.get("dish_id"),
+            dishes.append({"name": clean_name(it["name"]), "dish_id": it.get("dish_id"),
                            "cuisine": cuisine if cuisine not in (None, "other") else None,
                            "protein": protein if protein not in (None, "none") else None})
         if dishes:

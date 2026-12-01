@@ -28,14 +28,21 @@ def _title(text: str) -> str:
 
 def household_lines(user_id: str) -> list[str]:
     """The speaker's memory, cut down to what may be said in the shared household chat."""
+    from app.memory import curator
+
+    if curator.paused(user_id):
+        return []
+    private = curator.private_ids(user_id)
     consents = store.get_usage(user_id, "consents", {}) or {}
     share_tastes = consents.get("share_tastes_household") is True
     rows = store.fetchall(
-        "SELECT kind, subject, evidence_json FROM memory_facts WHERE user_id = ? AND status = 'active' ORDER BY support DESC, fact_id",
+        "SELECT fact_id, kind, subject, evidence_json FROM memory_facts WHERE user_id = ? AND status = 'active' ORDER BY support DESC, fact_id",
         (user_id,),
     )
     lines = []
     for r in rows:
+        if r["fact_id"] in private:
+            continue
         evidence = json.loads(r["evidence_json"]) if r["evidence_json"] else {}
         if r["kind"] in _HOUSEHOLD:
             lines.append(_HOUSEHOLD[r["kind"]].format(s=_title(r["subject"])))

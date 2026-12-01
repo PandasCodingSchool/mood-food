@@ -42,12 +42,7 @@ def label(month: str) -> str:
     return f"{MONTH_NAMES[first.month - 1]} {first.year}"
 
 
-QTY = re.compile(r"\s*[x×]\s*\d+\s*$", re.I)
-
-
-def clean(name: str) -> str:
-    """A dish name without the order quantity Swiggy appends ("Veg Biryani x2")."""
-    return QTY.sub("", name).strip()
+clean = episodes_mod.clean_name
 
 
 def _key(name: str) -> str:
