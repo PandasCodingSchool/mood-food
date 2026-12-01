@@ -24,6 +24,7 @@ MIN_FOR_STYLE = 8
 STYLE_WINDOW_DAYS = 60
 RHYTHM_WINDOW_DAYS = 30
 CRAVING_DAYS = 14
+MIN_ORDER_DAY_DATES = 3   # "orders most on Fridays" needs Fridays in at least this many different weeks
 
 
 def _key(name: str) -> str:
@@ -97,7 +98,9 @@ def build(user_id: str, episodes: list[dict], eat_out: list[dict], today: Option
     orders = [e for e in eaten if e["source"] == "order"]
     if len(orders) >= 5:
         weekday, n = Counter(e["weekday"] for e in orders).most_common(1)[0]
-        if n >= 3 and n / len(orders) >= 0.35:
+        # A habit, not one busy evening: that weekday on at least MIN_ORDER_DAY_DATES different dates.
+        dates = {e["day"] for e in orders if e["weekday"] == weekday}
+        if n >= 3 and len(dates) >= MIN_ORDER_DAY_DATES and n / len(orders) >= 0.35:
             add("order_day", weekday, f"Orders in most on {_title(weekday)}s", {"support": n, "orders_that_day": n, "share_pct": round(n / len(orders) * 100)})
 
     # Rhythm: home vs ordered, last 30 days, only with both consents.

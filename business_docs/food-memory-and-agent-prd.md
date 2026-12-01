@@ -492,8 +492,9 @@ Out of scope for this step: the mobile Your Food Memory screen (next), Haldi rea
 (migration 0006), `GET /api/memory/{user}`, `memory_edit` signals; API `GET /api/memory`, `PATCH|DELETE /api/memory/facts/:id`.
 Verified live on a test guest: the agent phrased "Rajma chawal is a clear favorite." (why: "ordered 3×"), one model call recorded
 in `llm_calls` with user and request id, a repeat view made no call, a correction kept the user's words, a deleted memory did not
-come back on refresh, account deletion purged it. Not built yet: the mobile screen and the consent screen (until then only
-users with granted consents get memories), the X7 order-replaces-plan rule.
+come back on refresh, account deletion purged it. Since then: the mobile Your Food Memory screen with the consent card (both sources start off) and Profile/Settings rows,
+behind the flag; forget-with-Undo verified in the web build; X7 built (a dinner or late-night order replaces that day's
+unconfirmed home meal; a confirmed one stands); "orders most on a weekday" now needs that weekday on 3+ different dates.
 
 ## 14. Decisions needed
 

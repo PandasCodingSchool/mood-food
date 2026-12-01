@@ -171,3 +171,31 @@ def test_memory_route(client):
     resp = client.get(f"/api/memory/{U}")
     assert resp.status_code == 200
     assert any(f["id"] == "loves:paneer butter masala" for f in resp.json()["facts"])
+
+
+def test_an_order_replaces_an_unconfirmed_home_dinner_but_not_a_confirmed_one():
+    orders = [_order("x1", "2026-12-08", "Butter Chicken"),            # dinner on the planned, unconfirmed day
+              _order("x2", "2026-12-01", "Pizza"),                     # dinner on a day they loved the home meal
+              _order("x3", "2026-12-09", "Thali", slot="lunch")]       # lunch leaves the home meal alone
+    _seed(orders, KC)
+    home = {e["day"]: e for e in episodes.build(U, TODAY)["episodes"] if e["source"] == "home"}
+    assert (home["2026-12-08"]["status"], home["2026-12-08"]["confidence"]) == ("replaced", 0.0)
+    assert home["2026-12-01"]["status"] == "confirmed"
+    assert home["2026-12-09"]["status"] == "planned"
+
+
+def test_replaced_meals_do_not_count_as_eaten():
+    # Kosha Mangsho planned on three days, each replaced by a dinner order: never "loves", and not in the home share.
+    days = ["2026-11-24", "2026-12-01", "2026-12-08"]
+    _seed([_order(f"x{i}", d, "Butter Chicken") for i, d in enumerate(days)], [_plan(i, d, "Kosha Mangsho") for i, d in enumerate(days)])
+    built = episodes.build(U, TODAY)
+    assert [e["status"] for e in built["episodes"] if e["source"] == "home"] == ["replaced"] * 3
+    ids = {c["id"] for c in candidates.build(U, built["episodes"], built["eat_out"], TODAY)}
+    assert "loves:kosha mangsho" not in ids and "loves:butter chicken" in ids
+
+
+def test_one_busy_evening_is_not_a_favourite_ordering_day():
+    burst = [_order(f"b{i}", "2026-12-08", n) for i, n in enumerate(["A", "B", "C", "D", "E", "F"])]  # all one Tuesday
+    _seed(burst, [])
+    built = episodes.build(U, TODAY)
+    assert not any(c["kind"] == "order_day" for c in candidates.build(U, built["episodes"], built["eat_out"], TODAY))
