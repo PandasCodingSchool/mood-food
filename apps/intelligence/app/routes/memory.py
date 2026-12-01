@@ -39,3 +39,12 @@ async def export(user_id: str) -> dict:
             "checkins": [{"day": d, **c} for d, c in sorted(journal.checkins(user_id).items())],
             "consents": store.get_usage(user_id, "consents", {}) or {},
             "memory_paused": curator.paused(user_id), "kept_out_of_household": sorted(curator.private_ids(user_id))}
+
+
+@router.get("/api/cross-mode/{user_id}/pantry", dependencies=[Depends(require_sync_key)])
+async def pantry_from_games(user_id: str) -> dict:
+    """X3 (PRD §5.5): what the person said they have in MoodFood's Pantry mode game lately, for KitchenCircle's grocery
+    list to offer as "already in the pantry". Empty unless cross_mode_memory is on (X-Flags)."""
+    from app.memory import cross_mode
+
+    return {"items": cross_mode.recent_pantry(user_id) if cross_mode.enabled() else []}

@@ -5,6 +5,8 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { KitchenCircleEnabledGuard } from './feature.guard.js';
 import { parseDateOnly } from './calendar.js';
 import { GroceryService } from './grocery.service.js';
+import { ingredientKey } from './grocery.js';
+import { IntelligenceService } from '../intelligence/intelligence.service.js';
 
 const dateOnly = z.string().refine((value) => {
   try {
@@ -52,7 +54,23 @@ const listQuery = z.object({ planId: z.uuid().optional() });
 @UseGuards(KitchenCircleEnabledGuard)
 @Controller('kitchen-circle')
 export class GroceryController {
-  constructor(private readonly groceries: GroceryService) {}
+  constructor(private readonly groceries: GroceryService, private readonly intelligence: IntelligenceService) {}
+
+  /**
+   * X3 (food-memory PRD §5.5): ingredients the member said they have in MoodFood's Pantry mode game lately that the
+   * household pantry doesn't list yet, so the grocery screen can offer to mark them (a tap each, never automatic).
+   * Empty unless cross_mode_memory is on for them (the intelligence service checks the forwarded flag).
+   */
+  @Get('households/:id/pantry-suggestions')
+  async pantrySuggestions(@CurrentUser() user: AuthUser, @Param('id', { schema: householdId }) id: string) {
+    const pantry = await this.groceries.getPantry(user.id, id);
+    const fromGames = await this.intelligence
+      .json<{ items: string[] }>('GET', `/api/cross-mode/${encodeURIComponent(user.id)}/pantry`, { timeoutMs: 5_000, sync: true })
+      .catch(() => ({ items: [] }));
+    const have = new Set(pantry.items);
+    const items = [...new Set(fromGames.items.map((i) => ingredientKey(i)))].filter((i) => i && !have.has(i));
+    return { success: true, items };
+  }
 
   @Get('households/:id/pantry')
   async pantry(@CurrentUser() user: AuthUser, @Param('id', { schema: householdId }) id: string) {

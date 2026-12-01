@@ -12,7 +12,7 @@ load_dotenv()
 from app.config import settings
 
 from app.learning import llm_calls
-from app.observability import configure_logging, request_id_var, set_call_sink, user_id_var
+from app.observability import configure_logging, flags_var, request_id_var, set_call_sink, user_id_var
 
 # Configure logging so the Swiggy MCP loggers actually emit. SWIGGY_DEBUG=true
 # raises the Swiggy loggers to DEBUG (full raw tool payloads). Every line
@@ -87,11 +87,14 @@ async def bind_request_id(request: Request, call_next):
     token = request_id_var.set(rid)
     # The API user this request is for, so model calls are costed per user (llm_calls).
     user_token = user_id_var.set(request.headers.get("x-user-id") or None)
+    # Flags the API forwards for that user (cross_mode_memory, …).
+    flags_token = flags_var.set(frozenset(f.strip() for f in (request.headers.get("x-flags") or "").split(",") if f.strip()))
     try:
         response = await call_next(request)
     finally:
         request_id_var.reset(token)
         user_id_var.reset(user_token)
+        flags_var.reset(flags_token)
     response.headers["X-Request-Id"] = rid
     return response
 

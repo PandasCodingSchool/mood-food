@@ -36,6 +36,20 @@ test('the interceptor binds the request for the whole handler, across awaits', a
     })()),
   };
   const seen = await firstValueFrom(new RequestContextInterceptor().intercept(context, handler));
-  assert.deepEqual(seen, { requestId: 'req-3', userId: 'user-3' });
+  assert.deepEqual(seen, { requestId: 'req-3', userId: 'user-3', flags: [] });
   assert.equal(requestContext(), undefined);
+});
+
+test('flags the intelligence service needs ride along as X-Flags, only when on for the user', async () => {
+  const context = {
+    getType: () => 'http',
+    switchToHttp: () => ({ getRequest: () => ({ id: 'req-4', user: { id: 'user-4' } }) }),
+  } as unknown as ExecutionContext;
+  const handler: CallHandler = { handle: () => from([intelligence.headers()]) };
+  const on = { isOn: async (key: string, userId: string | null) => key === 'cross_mode_memory' && userId === 'user-4' } as never;
+  const headers = await firstValueFrom(new RequestContextInterceptor(on).intercept(context, handler)) as Record<string, string>;
+  assert.equal(headers['X-Flags'], 'cross_mode_memory');
+  const broken = { isOn: async () => { throw new Error('db down'); } } as never;
+  const none = await firstValueFrom(new RequestContextInterceptor(broken).intercept(context, handler)) as Record<string, string>;
+  assert.equal(none['X-Flags'], undefined);
 });

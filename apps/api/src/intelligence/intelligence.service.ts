@@ -39,6 +39,7 @@ export class IntelligenceService {
     if (opts.swiggyToken) h['X-Swiggy-User-Token'] = opts.swiggyToken;
     if (requestId) h['X-Request-Id'] = requestId;
     if (ctx?.userId) h['X-User-Id'] = ctx.userId;
+    if (ctx?.flags?.length) h['X-Flags'] = ctx.flags.join(',');
     if (opts.sync && this.env.INTELLIGENCE_SYNC_KEY) h['x-sync-key'] = this.env.INTELLIGENCE_SYNC_KEY;
     return h;
   }

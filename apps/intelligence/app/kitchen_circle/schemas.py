@@ -108,6 +108,9 @@ class AutofillRequest(BaseModel):
     exclude: dict[str, list[str]] = Field(default_factory=dict)
     seed: int = 0
     alternatives: int = Field(default=3, ge=0, le=10)
+    # Cross-mode (X1, X4), filled by intelligence when cross_mode_memory is on, never by the API:
+    # user_id → {"ordered_repeats": [dish keys], "craving_cuisines": [cuisines]}.
+    member_signals: dict[str, dict] = Field(default_factory=dict)
 
 
 class FitBreakdown(BaseModel):
@@ -121,6 +124,7 @@ class FitBreakdown(BaseModel):
     overlap: float
     fairness: float
     feedback: float = 0.0
+    cross_mode: float = 0.0
     variety: float
 
 

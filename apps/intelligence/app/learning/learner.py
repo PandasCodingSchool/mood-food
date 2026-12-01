@@ -232,6 +232,10 @@ def _handle_pantry(user_id: str, signal_id: int, payload: dict, context: dict) -
     if choice in stats:
         stats[choice] += 1
     store.set_usage(user_id, "pantry_stats", stats)
+    items = [str(i).strip().lower() for i in payload.get("items") or [] if str(i).strip()]
+    if items:  # X3: what they have, for KitchenCircle's grocery list (cross_mode_memory)
+        at = str(context.get("server_ts") or datetime.now(timezone.utc).isoformat())
+        store.set_usage(user_id, "pantry_items", {"items": items[:30], "at": at})
 
 
 KC_EVENTS_KEPT = 400

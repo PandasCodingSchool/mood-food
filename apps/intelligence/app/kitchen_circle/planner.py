@@ -52,6 +52,8 @@ W_OVERLAP_EACH, W_OVERLAP_CAP = 0.02, 0.08
 W_FAIRNESS = 0.10
 W_LOVED, W_SKIPPED, W_CHANGE = 0.12, 0.10, 0.05
 W_SLOW_WEEKNIGHT = 0.10  # learned: the household skips slow recipes on weeknights
+W_ORDERED_REPEAT = 0.20  # X1: an eater ordered this dish twice this week already
+W_CRAVING = 0.06         # X4: an eater's recent game cravings point at this cuisine
 JITTER = 0.03
 
 
@@ -307,9 +309,23 @@ class Planner:
         if weeknight and self.slow_weeknights_skipped and (level == "involved" or (c.total_minutes or 0) > 45):
             feedback -= W_SLOW_WEEKNIGHT
 
+        # Cross-mode (X1, X4): shifts the score only; no reason, so nobody's orders or cravings are revealed.
+        cross_mode = 0.0
+        if self.req.member_signals:
+            from app.memory.cross_mode import dish_key
+            title = dish_key(c.recipe.title)
+            cuisine = (c.recipe.cuisine or "").lower()
+            for m in day.eaters:
+                sig = self.req.member_signals.get(m.user_id) or {}
+                if title in sig.get("ordered_repeats", []):
+                    cross_mode -= W_ORDERED_REPEAT / n
+                if cuisine and any(t in cuisine or cuisine in t for t in sig.get("craving_cuisines", [])):
+                    cross_mode += W_CRAVING / n
+
         variety = self._jitter(slot.slot_id, c.recipe.recipe_id)
         parts = FitBreakdown(base=0.5, favourites=favourites, dislikes=dislikes, rules=rules, effort=effort, repeat=repeat,
-                             diversity=diversity, overlap=overlap, fairness=fairness, feedback=feedback, variety=variety)
+                             diversity=diversity, overlap=overlap, fairness=fairness, feedback=feedback, cross_mode=cross_mode,
+                             variety=variety)
         total = sum(parts.model_dump().values())
         return total, FitBreakdown(**{k: trace.r(v) for k, v in parts.model_dump().items()}), reasons
 

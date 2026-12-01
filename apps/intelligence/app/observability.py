@@ -12,6 +12,12 @@ from typing import Any, Callable, Iterator, Optional
 request_id_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("request_id", default=None)
 # The API user a request is for (X-User-Id from the API), so model calls can be costed per user.
 user_id_var: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("user_id", default=None)
+# Feature flags on for that user that the API forwards (X-Flags), e.g. cross_mode_memory.
+flags_var: contextvars.ContextVar[frozenset] = contextvars.ContextVar("flags", default=frozenset())
+
+
+def flag_on(name: str) -> bool:
+    return name in flags_var.get()
 
 _calls = logging.getLogger("calls")
 # Where finished calls are recorded besides the log (app.learning.llm_calls registers it at startup).

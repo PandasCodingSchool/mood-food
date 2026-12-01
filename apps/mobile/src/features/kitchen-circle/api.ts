@@ -259,6 +259,15 @@ export async function getKitchenCirclePantry(householdId: string): Promise<Pantr
   return (await request<{ pantry: Pantry }>(`/kitchen-circle/households/${householdId}/pantry`)).pantry;
 }
 
+/** Ingredients the member said they have in MoodFood's Pantry mode game, not yet in the household pantry (X3). */
+export async function getPantrySuggestions(householdId: string): Promise<string[]> {
+  try {
+    return (await request<{ items: string[] }>(`/kitchen-circle/households/${householdId}/pantry-suggestions`)).items;
+  } catch {
+    return [];
+  }
+}
+
 export async function setKitchenCirclePantryItem(householdId: string, name: string, inPantry: boolean): Promise<Pantry> {
   return (await request<{ pantry: Pantry }>(`/kitchen-circle/households/${householdId}/pantry`, { method: 'PUT', body: JSON.stringify({ name, inPantry }) })).pantry;
 }
