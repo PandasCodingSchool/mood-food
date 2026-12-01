@@ -141,6 +141,27 @@ CREATE TABLE IF NOT EXISTS game_sessions (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Every OpenAI / JEV call, costed (app/learning/llm_calls.py).
+CREATE TABLE IF NOT EXISTS llm_calls (
+    id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,         -- UTC ISO-8601 (sorts the same on SQLite and Postgres)
+    day TEXT NOT NULL,                -- YYYY-MM-DD (UTC)
+    request_id TEXT,
+    user_id TEXT,
+    kind TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    ok BOOLEAN NOT NULL,
+    error TEXT,
+    latency_ms REAL,
+    input_tokens INTEGER,
+    output_tokens INTEGER,
+    total_tokens INTEGER,
+    cost_usd REAL,
+    extra_json TEXT
+);
+CREATE INDEX IF NOT EXISTS llm_calls_created ON llm_calls (created_at);
+
 CREATE TABLE IF NOT EXISTS recommendation_runs (
     request_id TEXT PRIMARY KEY,
     user_id TEXT,
@@ -170,6 +191,8 @@ _STATE_TABLES = (
     "user_vectors", "user_mood_map", "tradeoff_weights", "calibration_stats", "personas",
     "usage_stats", "signal_cursor", "mood_checkins", "recent_picks",
 )
+# Per-user rows that aren't learned state (replay leaves them alone; account deletion doesn't).
+_USER_LOG_TABLES = ("game_sessions", "recommendation_runs", "llm_calls")
 
 
 class Row(tuple):
@@ -321,6 +344,20 @@ def reset_store() -> None:
     backend = get_conn()
     for table in _STATE_TABLES:
         backend.execute(f"DELETE FROM {table}")
+
+
+def wipe_learned_state(user_id: str) -> None:
+    """Drop one user's learned state, so a from-scratch replay can rebuild it."""
+    for table in _STATE_TABLES:
+        execute(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
+
+
+def purge_user(user_id: str) -> None:
+    """Delete everything stored for one user (account deletion): learned state
+    plus the logs of their game sessions, recommendation runs and model calls."""
+    wipe_learned_state(user_id)
+    for table in _USER_LOG_TABLES:
+        execute(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
 
 
 def execute(sql: str, params: tuple = ()) -> None:

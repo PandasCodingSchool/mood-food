@@ -21,7 +21,7 @@ from typing import Any, Callable, Optional
 from app.config import settings
 from app.lab import trace
 from app.llm import LLMUnavailable, _create, async_openai, sampling_kwargs
-from app.observability import timed_call
+from app.observability import add_usage, timed_call
 
 from .chat_schemas import (
     ChatRecipe, Clarification, ClarificationOption, InterpretRequest, InterpretResponse, PlannerAction, ReplyRequest, ReplyResponse,
@@ -330,7 +330,7 @@ class KitchenAgent:
                 kwargs["reasoning_effort"] = settings.kitchen_circle_agent_reasoning
             with timed_call("kitchen_circle_agent", "openai", kwargs["model"]) as fields:
                 resp = await _create(async_openai().chat.completions.create, kwargs)
-                fields["tokens"] = getattr(resp.usage, "total_tokens", None)
+                add_usage(fields, resp.usage)
             msg = resp.choices[0].message
             calls = msg.tool_calls or []
             if not calls:
@@ -435,7 +435,7 @@ async def compose_reply(req: ReplyRequest) -> ReplyResponse:
                     raise
                 kwargs.pop("reasoning_effort")
                 resp = await _create(async_openai().chat.completions.create, kwargs)
-            fields["tokens"] = getattr(resp.usage, "total_tokens", None)
+            add_usage(fields, resp.usage)
         text = " ".join((resp.choices[0].message.content or "").split())
     except Exception as exc:  # noqa: BLE001
         logger.warning("reply composer failed: %s", exc)

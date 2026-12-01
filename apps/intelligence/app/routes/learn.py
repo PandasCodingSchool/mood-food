@@ -6,7 +6,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
@@ -17,6 +17,7 @@ from app.learning import (
     calibration,
     entropy,
     learner,
+    llm_calls,
     mood_map,
     orchestrator,
     patterns,
@@ -49,6 +50,10 @@ class ReplayRequest(BaseModel):
     from_scratch: bool = False
 
 
+class PurgeRequest(BaseModel):
+    user_id: str = Field(min_length=1)
+
+
 class GroupConsensusRequest(BaseModel):
     member_ids: list[str] = Field(default_factory=list)
     guest_swipes: list[dict[str, Any]] = Field(default_factory=list)
@@ -66,17 +71,23 @@ async def learn_replay(request: ReplayRequest) -> dict:
     if request.from_scratch:
         # Only this user's rows are wiped implicitly by refolding from id 0 —
         # cursor reset makes the fold idempotent from the start of the log.
-        store.execute("DELETE FROM signal_cursor WHERE user_id = ?", (request.user_id,))
-        store.execute("DELETE FROM user_vectors WHERE user_id = ?", (request.user_id,))
-        store.execute("DELETE FROM user_mood_map WHERE user_id = ?", (request.user_id,))
-        store.execute("DELETE FROM tradeoff_weights WHERE user_id = ?", (request.user_id,))
-        store.execute("DELETE FROM calibration_stats WHERE user_id = ?", (request.user_id,))
-        store.execute("DELETE FROM usage_stats WHERE user_id = ?", (request.user_id,))
-        store.execute("DELETE FROM mood_checkins WHERE user_id = ?", (request.user_id,))
-        store.execute("DELETE FROM recent_picks WHERE user_id = ?", (request.user_id,))
-        store.execute("DELETE FROM personas WHERE user_id = ?", (request.user_id,))
+        store.wipe_learned_state(request.user_id)
     applied = await replay.replay_user(request.user_id, from_scratch=request.from_scratch)
     return {"success": True, "applied": applied}
+
+
+@router.get("/api/learn/llm-costs", dependencies=[Depends(require_sync_key)])
+async def llm_costs(days: int = Query(7, ge=1, le=90)) -> dict:
+    """Model-call volume, failures, latency, tokens and cost (admin dashboard)."""
+    return await run_in_threadpool(llm_calls.summary, days)
+
+
+@router.post("/api/learn/purge", dependencies=[Depends(require_sync_key)])
+async def learn_purge(request: PurgeRequest) -> dict:
+    """Account deletion: the API has already deleted the user's signals, so
+    nothing can replay them back."""
+    await run_in_threadpool(store.purge_user, request.user_id)
+    return {"success": True}
 
 
 @router.get("/api/profile/{user_id}", dependencies=[Depends(require_sync_key)])

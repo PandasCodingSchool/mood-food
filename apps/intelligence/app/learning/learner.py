@@ -234,6 +234,32 @@ def _handle_pantry(user_id: str, signal_id: int, payload: dict, context: dict) -
     store.set_usage(user_id, "pantry_stats", stats)
 
 
+KC_EVENTS_KEPT = 400
+_KC_FIELDS = ("household_id", "occurred_at", "slot_date", "meal_title", "recipe_version_id",
+              "outcome", "reaction", "status", "state", "source", "item", "in_pantry")
+
+
+def _handle_kc_event(user_id: str, signal_id: int, payload: dict, context: dict, *, kind: str) -> None:
+    """KitchenCircle activity of this member (API: kc-signals.service). Phase 0 only keeps the history,
+    newest last, for the shared food memory; it doesn't steer MoodFood picks yet."""
+    events = store.get_usage(user_id, "kc_events", []) or []
+    events.append({"signal_id": signal_id, "kind": kind, **{k: payload[k] for k in _KC_FIELDS if payload.get(k) is not None}})
+    store.set_usage(user_id, "kc_events", events[-KC_EVENTS_KEPT:])
+
+
+def _kc(kind: str) -> Callable[[str, int, dict, dict], None]:
+    return lambda user_id, signal_id, payload, context: _handle_kc_event(user_id, signal_id, payload, context, kind=kind)
+
+
+def _handle_consent(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
+    """What the food memory may use (API user_consents). Latest answer per scope wins."""
+    scope = payload.get("scope")
+    if isinstance(scope, str) and isinstance(payload.get("granted"), bool):
+        consents = store.get_usage(user_id, "consents", {}) or {}
+        consents[scope] = payload["granted"]
+        store.set_usage(user_id, "consents", consents)
+
+
 def _handle_blind_bet(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
     if payload.get("user_predicted_score") is not None:
         calibration.record_blind_bet(
@@ -292,6 +318,14 @@ _HANDLERS: dict[str, Callable[[str, int, dict, dict], None]] = {
     "group_swipe": _handle_group_swipe,
     "game_signals": _handle_game_signals,
     "quest_event": lambda *args: None,  # progress lives in Node; nothing to learn yet
+    "kc_meal_feedback": _kc("feedback"),
+    "kc_slot_reaction": _kc("reaction"),
+    "kc_attendance": _kc("attendance"),
+    "kc_plan_changed": _kc("plan"),
+    "kc_grocery_list": _kc("grocery_list"),
+    "kc_grocery_ordered": _kc("grocery_order"),
+    "kc_pantry": _kc("pantry"),
+    "consent": _handle_consent,
 }
 
 

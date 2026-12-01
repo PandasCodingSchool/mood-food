@@ -11,7 +11,8 @@ load_dotenv()
 
 from app.config import settings
 
-from app.observability import configure_logging, request_id_var
+from app.learning import llm_calls
+from app.observability import configure_logging, request_id_var, set_call_sink, user_id_var
 
 # Configure logging so the Swiggy MCP loggers actually emit. SWIGGY_DEBUG=true
 # raises the Swiggy loggers to DEBUG (full raw tool payloads). Every line
@@ -62,6 +63,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="FoodMood API", version="1.0.0", lifespan=lifespan)
+# Every OpenAI / JEV call is also stored, costed (llm_calls).
+set_call_sink(llm_calls.record)
 
 # Server-to-server only by default; browsers are allowed only when listed.
 _origins = [o.strip() for o in settings.allowed_origins.split(",") if o.strip()]
@@ -76,13 +79,16 @@ if _origins:
 
 @app.middleware("http")
 async def bind_request_id(request: Request, call_next):
-    """Bind the caller's X-Request-Id (or a fresh one) to logs and echo it back."""
+    """Bind the caller's X-Request-Id (or a fresh one) and X-User-Id to logs and model-call records; echo the id back."""
     rid = request.headers.get("x-request-id") or uuid.uuid4().hex
     token = request_id_var.set(rid)
+    # The API user this request is for, so model calls are costed per user (llm_calls).
+    user_token = user_id_var.set(request.headers.get("x-user-id") or None)
     try:
         response = await call_next(request)
     finally:
         request_id_var.reset(token)
+        user_id_var.reset(user_token)
     response.headers["X-Request-Id"] = rid
     return response
 

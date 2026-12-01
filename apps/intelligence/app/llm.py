@@ -15,7 +15,7 @@ from typing import Any, Awaitable, Callable, Iterable, Optional
 from openai import AsyncOpenAI, BadRequestError
 
 from app.config import settings
-from app.observability import timed_call
+from app.observability import add_usage, timed_call
 
 logger = logging.getLogger("llm")
 
@@ -111,7 +111,7 @@ class JsonChat:
         with timed_call(self.kind, "openai", self.model) as fields:
             resp = await _create(async_openai().chat.completions.create, kwargs)
             usage = resp.usage.model_dump() if resp.usage else {}
-            fields["tokens"] = usage.get("total_tokens")
+            add_usage(fields, usage)
         return LLMResult(
             content=resp.choices[0].message.content or "",
             response_metadata={"token_usage": usage, "model_name": resp.model},
@@ -133,8 +133,7 @@ async def parse_structured(kind: str, model: str, messages: list[dict], schema: 
                 raise
             kwargs.pop("reasoning_effort")
             completion = await _create(async_openai().chat.completions.parse, kwargs)
-        if completion.usage:
-            fields["tokens"] = completion.usage.total_tokens
+        add_usage(fields, completion.usage)
     parsed = completion.choices[0].message.parsed
     if parsed is None:
         raise ValueError(f"{kind}: model refused or returned no parsed output")

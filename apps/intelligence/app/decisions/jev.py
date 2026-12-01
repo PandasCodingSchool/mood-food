@@ -21,7 +21,7 @@ from typesafe_sdk import AsyncTypeSafeClient, Choice, RetryPolicy
 
 from app.config import settings
 from app.lab import trace
-from app.observability import timed_call
+from app.observability import add_usage, timed_call
 
 logger = logging.getLogger("decisions")
 
@@ -89,7 +89,7 @@ class JevClient:
                     questions=dict(questions),
                     timeout=timeout_s or settings.jev_timeout_s,
                 )
-                fields["tokens"] = resp.usage.input_tokens if resp.usage else None
+                add_usage(fields, resp.usage)
                 fields["questions"] = len(questions)
         except Exception as exc:  # noqa: BLE001 — degrade to the deterministic path
             self.breaker.failure()
