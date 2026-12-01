@@ -24,3 +24,6 @@ intelligence_docs/
 
 # Local native build tree (the app lives in apps/mobile)
 /mobile/
+
+# Raw marketing recordings and screenshots (large binaries)
+marketing-footage/

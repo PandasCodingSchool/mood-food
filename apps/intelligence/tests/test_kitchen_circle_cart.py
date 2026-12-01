@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock
 
 from fastapi.testclient import TestClient
 
-from app.kitchen_circle.cart import build_preview
+from app.kitchen_circle.cart import build_preview, packs_text
 from app.kitchen_circle.cart_schemas import CartItem, CartPreviewRequest
 from app.kitchen_circle.grocery_provider import FixtureGroceryProvider, InstamartKitchenCircleAdapter
 from app.kitchen_circle.packs import PackOption, optimize, parse_pack
@@ -27,6 +27,14 @@ def test_parse_pack_labels():
     assert (approx.dimension, approx.base, approx.approx_grams) == ("piece", 1, 500)
     assert parse_pack("1 bunch").dimension == "bunch"
     assert parse_pack("assorted") is None
+
+
+def test_multi_pack_labels_read_as_packs():
+    assert packs_text(6, "300 g") == "6 × 300 g"
+    assert packs_text(2, "450 g x 2") == "2 packs of 450 g × 2"
+    assert packs_text(1, "2 x 200 g") == "1 pack of 2 × 200 g"
+    assert packs_text(1, "1 pc (approx. 400-600 g)") == "1 × 1 pc (approx. 400-600 g)"
+    assert packs_text(1, "1 pc (approx 500 g)") == "1 × 1 pc (approx 500 g)"
 
 
 def test_plan_example_1_65_kg_chicken_with_300_g_packs():

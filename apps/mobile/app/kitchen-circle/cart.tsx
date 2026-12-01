@@ -12,6 +12,10 @@ import {
 import { KcButton as Button, KcLoader } from '../../src/features/kitchen-circle/components';
 
 const rupees = (value: number | null | undefined) => value == null ? '—' : `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+/** Same rule as the intelligence cart explanation: a multi-pack label ("450 g x 2") reads "2 packs of 450 g × 2". */
+const packsText = (packs: Array<{ count: number; label: string }>) => packs.map(({ count, label }) => /\d\s*[x×]\s*\d|(^|[^a-z])[x×]\s*\d/i.test(label)
+  ? `${count} pack${count === 1 ? '' : 's'} of ${label.replace(/\s*[x×]\s*/gi, ' × ')}`
+  : `${count} × ${label}`).join(' + ');
 const statusLabel: Record<CartProposal['status'], string> = {
   preview: 'Preview', superseded: 'Replaced', cart_written: 'In your Instamart cart', payment_pending: 'Payment pending', ordered: 'Ordered', failed: 'Failed',
 };
@@ -63,7 +67,7 @@ export default function KitchenCircleCartScreen() {
       <Pressable onPress={() => setOpen(open === item.line_id ? null : item.line_id)} accessibilityRole="button" accessibilityLabel={`${item.name}, needs ${item.required}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="bodyStrong15" style={{ textTransform: 'capitalize' }}>{item.name}</Text>
-          <Text variant="caption13" tone="ink2">{matched ? `${item.product!.packs.map((p) => `${p.count} × ${p.label}`).join(' + ')} · ${item.product!.brand ?? item.product!.name}` : item.status === 'unmatched' ? 'No product match' : item.status === 'out_of_stock' ? 'Out of stock' : 'Pack size needs a manual pick'}</Text>
+          <Text variant="caption13" tone="ink2">{matched ? `${packsText(item.product!.packs)} · ${item.product!.brand ?? item.product!.name}` : item.status === 'unmatched' ? 'No product match' : item.status === 'out_of_stock' ? 'Out of stock' : 'Pack size needs a manual pick'}</Text>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
           <Text variant="bodyStrong15">{matched ? rupees(item.product!.cost) : '—'}</Text>
@@ -74,7 +78,7 @@ export default function KitchenCircleCartScreen() {
       {open === item.line_id ? <View style={{ gap: 4, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 }}>
         <Text variant="caption13">{item.explanation}</Text>
         {matched ? <Text variant="caption13" tone="ink2">Buying {item.product!.purchased} · extra {item.product!.surplus}</Text> : null}
-        {item.alternatives.map((alt) => <Text key={alt.name} variant="caption13" tone="ink2">Other option: {alt.brand ?? ''} {alt.name} — {alt.packs.map((p) => `${p.count} × ${p.label}`).join(' + ')} · {rupees(alt.cost)}</Text>)}
+        {item.alternatives.map((alt) => <Text key={alt.name} variant="caption13" tone="ink2">Other option: {alt.brand ?? ''} {alt.name} — {packsText(alt.packs)} · {rupees(alt.cost)}</Text>)}
       </View> : null}
     </Surface>;
   };

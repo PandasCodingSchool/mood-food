@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import re
 from typing import Optional
 
 from app.lab import trace
@@ -23,6 +24,14 @@ from .packs import PackOption, PackPlan, fmt, optimize, parse_pack, requirement_
 logger = logging.getLogger("kitchen_circle.cart")
 MATCH_THRESHOLD = 1.5
 SEARCH_CONCURRENCY = 4
+_MULTIPACK = re.compile(r"\d\s*[x×]\s*\d|(^|[^a-z])[x×]\s*\d", re.IGNORECASE)
+
+
+def packs_text(count: int, label: str) -> str:
+    """"6 × 300 g"; a multi-pack label ("450 g x 2") reads "2 packs of 450 g × 2", not "2 × 450 g x 2"."""
+    if _MULTIPACK.search(label):
+        return f"{count} pack{'s' if count != 1 else ''} of {re.sub(r'\s*[x×]\s*', ' × ', label)}"
+    return f"{count} × {label}"
 
 
 def _plan_for(product: ProviderProduct, line: RequirementLine) -> tuple[Optional[PackPlan], bool, Optional[str], str]:
@@ -64,14 +73,14 @@ def _choice(product: ProviderProduct, plan: PackPlan, compared: Optional[str]) -
         needed = math.ceil(round(plan.purchased - plan.surplus, 6))
         purchased, surplus = fmt(plan.purchased, compared), fmt(plan.purchased - needed, compared)
     else:
-        purchased, surplus = " + ".join(f"{n} × {o.label}" for o, n in plan.counts), "—"
+        purchased, surplus = " + ".join(packs_text(n, o.label) for o, n in plan.counts), "—"
     required = plan.purchased - plan.surplus
     ratio = round(plan.surplus / required, 3) if compared and required > 0 else None
     return ProductChoice(name=product.name, brand=product.brand, packs=packs, purchased=purchased, surplus=surplus, cost=plan.cost, surplus_ratio=ratio)
 
 
 def _explain(line: RequirementLine, choice: ProductChoice, plan: PackPlan, compared: Optional[str], approx: bool) -> str:
-    combo = " + ".join(f"{p.count} × {p.label}" for p in choice.packs)
+    combo = " + ".join(packs_text(p.count, p.label) for p in choice.packs)
     need = f"{line.quantity:g} {line.unit}" if line.quantity is not None and line.unit else "as needed"
     text = f"Need {need}; {combo} = {choice.purchased}"
     if compared and choice.surplus not in {"0 g", "0 ml"} and not choice.surplus.startswith("0 "):

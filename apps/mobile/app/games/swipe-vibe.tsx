@@ -1,4 +1,4 @@
-// 2.0 Swipe Vibe ("Snack Match"), engine-driven: the intelligence picks each
+// 2.0 Snack Match (route and game id: swipe-vibe), engine-driven: the intelligence picks each
 // card (the one that teaches it most about tonight), stops once it's sure, and
 // returns real picks. Drag-to-swipe as before; signals are logged by the API.
 import { useEffect } from 'react';
@@ -63,7 +63,7 @@ export default function SnackMatchScreen() {
     <View style={{ flex: 1 }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Screen scrollEnabled={!!decision} contentContainerStyle={{ flexGrow: 1 }}>
-        <TopBar title="Swipe Vibe" subtitle={progress && !decision ? `Card ${progress.step + 1} · up to ${progress.max_steps}` : undefined} />
+        <TopBar title="Snack Match" subtitle={progress && !decision ? `Card ${progress.step + 1} · up to ${progress.max_steps}` : undefined} />
         {progress && !decision ? (
           <View style={{ paddingHorizontal: 20, paddingTop: 14 }}>
             <SegmentProgress count={progress.max_steps} index={progress.step} />

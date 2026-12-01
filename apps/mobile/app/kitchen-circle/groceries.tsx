@@ -9,11 +9,12 @@ import {
   addGroceryLine, createGroceryList, discardGroceryList, finalizeGroceryList, getGroceryList, getKitchenCirclePantry, KitchenCircleError, listGroceryLists, RECIPE_UNITS,
   setKitchenCirclePantryItem, updateGroceryLine, updateGroceryList, type GroceryLine, type GroceryList, type Pantry,
 } from '../../src/features/kitchen-circle/api';
+import { groceryAmount } from '../../src/features/kitchen-circle/amounts';
 import { KcButton as Button, KcLoader } from '../../src/features/kitchen-circle/components';
 
 const kindLabel: Record<GroceryLine['kind'], string> = { recipe: 'Recipe', pantry: 'Pantry', optional: 'Optional', manual: 'Added' };
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
-const amount = (line: GroceryLine) => line.quantity == null ? 'as needed' : `${line.quantity} ${line.unit === 'piece' && line.quantity !== 1 ? 'pieces' : line.unit ?? ''}`.trim();
+const amount = (line: GroceryLine) => groceryAmount(line.quantity, line.unit);
 
 /** Groups lines into the shopping sections the household acts on. */
 function sections(list: GroceryList) {
