@@ -155,3 +155,18 @@ def test_autofill_route_applies_x1_with_the_flag_even_in_its_thread(client):
     res = client.post("/api/kitchen-circle/autofill", json=body, headers={"X-Flags": "cross_mode_memory"}).json()
     dal = [p for s in res["proposals"] for p in [s["pick"], *s["alternatives"]] if p["recipe_id"] == "dal"]
     assert dal and all(p["breakdown"]["cross_mode"] < 0 for p in dal)
+
+
+def test_houses_count_confirmed_home_meals_only_with_cross_mode_and_consent(flag_on):
+    from app.brain import houses
+
+    _kc(A, "2026-11-20", "Rajma Chawal", feedback={"outcome": "loved"})
+    _kc(A, "2026-11-21", "Dal Tadka")                                    # planned, unconfirmed: not evidence
+    _consent(A)
+    assert houses.home_meals_as_orders(A) == []
+    _consent(A, home_meals=True)
+    meals = houses.home_meals_as_orders(A)
+    assert [m["items"][0]["name"] for m in meals] == ["Rajma Chawal"] and meals[0]["total"] is None
+    token = flags_var.set(frozenset())
+    assert houses.home_meals_as_orders(A) == []
+    flags_var.reset(token)

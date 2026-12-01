@@ -524,6 +524,22 @@ unconfirmed home meal; a confirmed one stands); "orders most on a weekday" now n
 - **Not yet:** write tools (remember/forget from chat, prepare carts, plan from memory), nudges, cross-mode influence
   on the planner (X1, X4), Haldi naming the household's memory in its replies beyond the shared context.
 
+### 13C. Status, 2026-12-01 — everything buildable is built, behind flags (all seeded off)
+
+| Area | Built | Flag |
+| --- | --- | --- |
+| Memory controls (§5.3, §9) | keep out of household, pause, forget everything, export (`GET /user/me/export`, not flagged), order quantities cleaned | `memory_facts` |
+| Haldi actions (§5.4) | remember / forget / log a meal from personal chat, confirmed by a tap; household `plan_from_memory` as a plan to tap | `haldi_personal` / household chat |
+| Cross-mode (§5.5) | X1 repeat orders and X4 cravings shift the planner (no reasons); X2 / X5 lead dinner picks; X3 pantry game → grocery offer; X6 in nudges; X7 earlier; houses count confirmed home meals | `cross_mode_memory` (forwarded as `X-Flags`) |
+| Nudges (§5.4, D6) | one a day max, 5–9:30 pm IST, muteable, never mood-worded; tonight's plan, X6 quick swap, X2, Saturday favourite | `nudges` |
+| Phase 1 leftovers | spend card (opt-in, per device), one-time consent card on Home, streak strip on the check-in | `your_food`, `memory_facts` |
+| Quality (§11) | privacy red-team (`-m privacy`, own blocking CI step) + household reply privacy guard; agent evals (`python -m evals.agents --live`, 10/10 live); analytics contract test | — |
+| Flags (§8.5) | `kitchen_circle`, `kitchen_circle_moodfood_profile` (migration 0023, seeded on; env = kill switch). Live Swiggy write switches stay env-only. | — |
+
+Still open, by design or by decision: D3/D5 and Q1–Q8 (yours), legal review before P2, the analyst agent (needs traffic),
+Phase 4 experiments, a recap image card (v1 shares text), Q2 manual logging beyond Haldi. To deploy: migrations
+0022–0023 (API) and 0005–0006 (intelligence), `LLM_PRICES_JSON`, then turn flags on per cohort.
+
 ## 14. Decisions needed
 
 | # | Decision | Recommendation |
