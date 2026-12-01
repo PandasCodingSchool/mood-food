@@ -11,7 +11,9 @@ const ROUTES: Record<string, Href> = {
 };
 
 function openFor(data: Record<string, unknown> | undefined) {
-  const route = ROUTES[String(data?.type ?? '')] ?? '/notifications';
+  // A nudge carries its own in-app route (decided by the server from a fixed set).
+  const own = data?.type === 'nudge' && typeof data.route === 'string' && data.route.startsWith('/') ? (data.route as Href) : null;
+  const route = own ?? ROUTES[String(data?.type ?? '')] ?? '/notifications';
   try {
     router.push(route);
   } catch {

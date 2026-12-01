@@ -2,7 +2,7 @@ import { API_BASE_URL, getHeaders } from './apiBase';
 
 export interface AppNotification {
   id: string;
-  type: 'order' | 'order_placed' | 'quest_completed' | 'info' | 'promo' | 'swiggy';
+  type: 'order' | 'order_placed' | 'quest_completed' | 'info' | 'promo' | 'swiggy' | 'nudge';
   title: string;
   body?: string | null;
   data?: Record<string, unknown>;
@@ -35,4 +35,23 @@ export async function markOneRead(id: string): Promise<void> {
     method: 'PATCH',
     headers: await getHeaders(),
   });
+}
+
+/** Haldi's nudges (at most one a day): muted or not. */
+export async function getNudgesMuted(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/nudges/settings`, { headers: await getHeaders() });
+    return res.ok ? Boolean(((await res.json()) as { muted: boolean }).muted) : false;
+  } catch {
+    return false;
+  }
+}
+
+export async function setNudgesMuted(muted: boolean): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/nudges/settings`, { method: 'PUT', headers: await getHeaders(), body: JSON.stringify({ muted }) });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }

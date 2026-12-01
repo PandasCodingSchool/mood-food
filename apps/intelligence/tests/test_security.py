@@ -46,6 +46,7 @@ def test_production_without_key_fails_closed(client, monkeypatch):
     ("get", "/api/memory/u1"),
     ("get", "/api/memory/u1/export"),
     ("get", "/api/cross-mode/u1/pantry"),
+    ("get", "/api/nudges/u1/settings"),
     ("get", "/api/your-food/u1"),
     ("get", "/api/your-food/u1/journal"),
 ])

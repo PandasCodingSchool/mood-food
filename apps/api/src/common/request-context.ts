@@ -7,6 +7,17 @@ import { FlagsService } from '../flags/flags.service.js';
 /** Flags the intelligence service needs to know about (sent as X-Flags when on for the user). */
 export const FORWARDED_FLAGS = ['cross_mode_memory'] as const;
 
+/** FORWARDED_FLAGS on for this user; a lookup failure just means none (those features stay off). */
+export async function forwardedFlags(flags: Pick<FlagsService, 'isOn'> | undefined, userId: string | null): Promise<string[]> {
+  if (!userId || !flags) return [];
+  try {
+    const on = await Promise.all(FORWARDED_FLAGS.map(async (f) => ((await flags.isOn(f, userId)) ? f : null)));
+    return on.filter((f): f is (typeof FORWARDED_FLAGS)[number] => f !== null);
+  } catch {
+    return [];
+  }
+}
+
 /** The HTTP request a piece of work belongs to; background jobs have none. */
 export interface RequestContext {
   requestId: string;
@@ -41,7 +52,7 @@ export class RequestContextInterceptor implements NestInterceptor {
     return new Observable((subscriber) => {
       let inner: Subscription | undefined;
       let closed = false;
-      void this.forwarded(ctx.userId).then((flags) => {
+      void forwardedFlags(this.flagsService, ctx.userId).then((flags) => {
         if (!closed) runWithRequestContext({ ...ctx, flags }, () => { inner = next.handle().subscribe(subscriber); });
       });
       return () => {
@@ -49,16 +60,5 @@ export class RequestContextInterceptor implements NestInterceptor {
         inner?.unsubscribe();
       };
     });
-  }
-
-  /** Forwarded flags on for this user; a lookup failure just means none (the features stay off). */
-  private async forwarded(userId: string | null): Promise<string[]> {
-    if (!userId || !this.flagsService) return [];
-    try {
-      const on = await Promise.all(FORWARDED_FLAGS.map(async (f) => ((await this.flagsService!.isOn(f, userId)) ? f : null)));
-      return on.filter((f): f is (typeof FORWARDED_FLAGS)[number] => f !== null);
-    } catch {
-      return [];
-    }
   }
 }

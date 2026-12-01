@@ -274,6 +274,14 @@ def _handle_meal_logged(user_id: str, signal_id: int, payload: dict, context: di
     store.set_usage(user_id, "logged_meals", logged)
 
 
+def _handle_nudge_settings(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
+    """The person muted or unmuted Haldi's nudges (API nudges controller)."""
+    from app import nudges
+
+    if isinstance(payload.get("muted"), bool):
+        nudges.set_muted(user_id, payload["muted"])
+
+
 def _handle_mood_delete(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
     """The user deleted a day of their mood journal, or all of it (API your-food controller)."""
     from app.your_food import journal
@@ -360,6 +368,7 @@ _HANDLERS: dict[str, Callable[[str, int, dict, dict], None]] = {
     "memory_edit": _handle_memory_edit,
     "mood_delete": _handle_mood_delete,
     "meal_logged": _handle_meal_logged,
+    "nudge_settings": _handle_nudge_settings,
 }
 
 

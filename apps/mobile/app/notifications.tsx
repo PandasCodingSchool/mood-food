@@ -17,6 +17,7 @@ const TYPE_STYLE: Record<AppNotification['type'], { icon: IconName; hue: number;
   info: { icon: 'info', hue: 210 },
   promo: { icon: 'sell', hue: 350 },
   swiggy: { icon: 'link', hue: 30, route: '/swiggy-connect' },
+  nudge: { icon: 'chat', hue: 85 },
 };
 
 function timeAgo(iso: string): string {
@@ -66,7 +67,8 @@ export default function NotificationsScreen() {
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
       void markOneRead(n.id).catch(() => {});
     }
-    const route = TYPE_STYLE[n.type]?.route;
+    const own = n.type === 'nudge' && typeof n.data?.route === 'string' && n.data.route.startsWith('/') ? n.data.route : null;
+    const route = own ?? TYPE_STYLE[n.type]?.route;
     if (route) router.push(route as never);
   };
 
