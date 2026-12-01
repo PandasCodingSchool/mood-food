@@ -20,6 +20,7 @@ import { SwiggyModule } from './swiggy/swiggy.module.js';
 import { RequestContextInterceptor } from './common/request-context.js';
 import { FlagsModule } from './flags/flags.controller.js';
 import { MemoryModule } from './memory/memory.controller.js';
+import { HaldiModule } from './haldi/haldi.controller.js';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { MemoryModule } from './memory/memory.controller.js';
     MiscModule,
     FlagsModule,
     MemoryModule,
+    HaldiModule,
   ],
   providers: [
     // Order matters: rate-limit before auth so floods never reach the session lookup.

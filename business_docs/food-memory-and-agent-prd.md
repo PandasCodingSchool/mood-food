@@ -496,6 +496,18 @@ come back on refresh, account deletion purged it. Since then: the mobile Your Fo
 behind the flag; forget-with-Undo verified in the web build; X7 built (a dinner or late-night order replaces that day's
 unconfirmed home meal; a confirmed one stands); "orders most on a weekday" now needs that weekday on 3+ different dates.
 
+### 13B. Haldi uses memory (Phase 3, first cut) — built 2026-12-01, behind flags
+
+- **Household chat:** with `memory_facts` on for the writer, Haldi gets `household_memory` — home-only loves and
+  not-keens (needs `share_tastes_household`) and eat-out nights, as code templates. Never orders, games, style or the
+  user's own wording. Leak tests in `tests/test_memory_context.py`.
+- **Personal Haldi (MoodFood, flag `haldi_personal`):** `app/haldi/personal.py`, `POST /api/haldi`, screen `app/haldi.tsx`,
+  "Ask Haldi" in Profile. Context: the person's whole memory + tonight's ranked picks (`brain.suggest`) + the game list.
+  The agent replies and may only choose those picks and games (validator; template fallback). Read-only in v1.
+  Verified live: "I can't decide" → one pick with its reason, one model call recorded in `llm_calls`.
+- **Not yet:** write tools (remember/forget from chat, prepare carts, plan from memory), nudges, cross-mode influence
+  on the planner (X1, X4), Haldi naming the household's memory in its replies beyond the shared context.
+
 ## 14. Decisions needed
 
 | # | Decision | Recommendation |
