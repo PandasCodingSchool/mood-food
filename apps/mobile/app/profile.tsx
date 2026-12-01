@@ -104,7 +104,7 @@ export default function ProfileScreen() {
                 </View>
                 {moodMap.map((m) => (
                   <View key={m.archetype} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <Text variant="caption13" numberOfLines={1} style={{ width: 110 }}>{m.archetype}</Text>
+                    <Text variant="caption13" numberOfLines={1} style={{ width: 110 }}>{m.archetype.charAt(0).toUpperCase() + m.archetype.slice(1).replace(/_/g, ' ')}</Text>
                     <ProgressBar value={m.weight / maxW} height={8} style={{ flex: 1 }} />
                   </View>
                 ))}
