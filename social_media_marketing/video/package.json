@@ -1,0 +1,26 @@
+{
+  "name": "moodfood-product-video",
+  "private": true,
+  "description": "MoodFood + KitchenCircle 9:16 product reel (Remotion). Footage comes from marketing-footage/; see README.md.",
+  "scripts": {
+    "assets": "bash scripts/prepare-assets.sh",
+    "music": "../../apps/intelligence/.venv/bin/python scripts/music.py",
+    "voiceover": "python3 scripts/voiceover.py",
+    "studio": "remotion studio",
+    "render": "remotion render MoodFoodReel out/moodfood-reel-9x16.mp4 --codec h264 --crf 16 --port=3123 --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\"",
+    "render:v1": "remotion render MoodFoodReelV1 out/moodfood-reel-v1-voiceover.mp4 --codec h264 --crf 16 --port=3123 --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --audio-bitrate 256k && bash scripts/master.sh out/moodfood-reel-v1-voiceover.mp4",
+    "render:v2": "remotion render MoodFoodReelV2 out/moodfood-reel-v2-voiceover.mp4 --codec h264 --crf 16 --port=3123 --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --audio-bitrate 256k && bash scripts/master.sh out/moodfood-reel-v2-voiceover.mp4",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.540",
+    "@remotion/google-fonts": "4.0.540",
+    "remotion": "4.0.540",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "typescript": "5.6.3"
+  }
+}
