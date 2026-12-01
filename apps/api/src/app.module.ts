@@ -21,6 +21,7 @@ import { RequestContextInterceptor } from './common/request-context.js';
 import { FlagsModule } from './flags/flags.controller.js';
 import { MemoryModule } from './memory/memory.controller.js';
 import { HaldiModule } from './haldi/haldi.controller.js';
+import { YourFoodModule } from './your-food/your-food.controller.js';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { HaldiModule } from './haldi/haldi.controller.js';
     FlagsModule,
     MemoryModule,
     HaldiModule,
+    YourFoodModule,
   ],
   providers: [
     // Order matters: rate-limit before auth so floods never reach the session lookup.

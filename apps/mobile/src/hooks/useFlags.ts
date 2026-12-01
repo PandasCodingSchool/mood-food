@@ -38,3 +38,16 @@ export function useFlag(key: string): boolean {
   }, [key]);
   return on;
 }
+
+/** Like useFlag, but `null` until the flags have loaded, so a gated screen can show a loading state instead of "off". */
+export function useFlagState(key: string): boolean | null {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadFlags().then((flags) => live && setOn(flags[key] === true));
+    return () => {
+      live = false;
+    };
+  }, [key]);
+  return on;
+}

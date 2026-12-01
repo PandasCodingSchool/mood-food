@@ -43,7 +43,7 @@ Existing names are kept. "Planned" events are in the PRD and get added with thei
 | KitchenCircle | `household_created`, `autofill_applied`, `meal_feedback_given`, `grocery_list_built`, `cart_confirmed` | API (server) | planned |
 | Haldi | `haldi_message_sent`, `haldi_action_applied`, `haldi_action_rejected`, `haldi_fallback_used` | API (server) | planned |
 | Memory | `memory_viewed`, `memory_fact_corrected`, `memory_fact_deleted`, `memory_paused`, `data_exported` | mobile / API | planned |
-| Your Food | `your_food_viewed`, `journal_viewed`, `recap_viewed`, `recap_shared` | mobile | planned |
+| Your Food | `your_food_viewed`, `journal_viewed`, `mood_day_deleted`, `mood_history_deleted` (API, counts only) · `recap_shared` (mobile) | API (server) / mobile | live behind `your_food` / `mood_journal` |
 | Nudges | `nudge_sent`, `nudge_opened`, `nudge_dismissed`, `nudge_muted` | API / mobile | planned |
 
 ## Reading it

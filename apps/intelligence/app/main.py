@@ -29,6 +29,7 @@ from app.routes.swiggy import router as swiggy_router
 from app.routes.learn import router as learn_router
 from app.routes.memory import router as memory_router
 from app.routes.haldi import router as haldi_router
+from app.routes.your_food import router as your_food_router
 from app.routes.recipe import router as recipe_router
 from app.routes.instamart import router as instamart_router
 from app.routes.moderation import router as moderation_router
@@ -114,6 +115,7 @@ for _router in (
     learn_router,
     memory_router,
     haldi_router,
+    your_food_router,
     recipe_router,
     instamart_router,
     moderation_router,

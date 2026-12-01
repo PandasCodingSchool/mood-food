@@ -437,6 +437,18 @@ Original scope:
 - *Claims unlocked:* none user-facing.
 
 ### Phase 1 — Mood & Food journal and Your Food v1 (≈ 3 weeks)
+
+**Status (2026-12-01): built behind `your_food` and `mood_journal` (both off).** Intelligence `app/your_food/`:
+`summary` (month cards — variety vs last month and new dishes, home vs ordered by week, cuisines and first tastes,
+routines on 3+ dates, favourites — and a recap with no prices or restaurant names) and `journal` (each day's latest
+check-in beside its meals; patterns about energy, hunger and company only, from fixed templates, behind the `mood`
+consent and 8+ check-ins in 30 days, checked against the memory wording rules). `GET /api/your-food/{user}`,
+`/journal`. API `GET /api/your-food`, `/your-food/journal`, `DELETE /your-food/journal/:day` and `/journal` (erases
+the `mood_checkin` signals, then a data-free `mood_delete` signal clears the learner's copy, so a replay can't bring
+them back). Mobile: Your Food screen (month switcher, share recap), Mood & Food journal (patterns consent toggle,
+delete a day or everything), Profile row. Decided here: Your Food is the person's own view, so it is not gated on the
+memory consents; mood patterns are. Not built yet: manual meal logging (Q2), the streak strip on the check-in screen,
+an image recap card (v1 shares text), spend (opt-in).
 - `food_episodes` built from orders + home meals + manual logs.
 - Mood journal screen, patterns with validator.
 - Your Food cards (variety, home vs ordered, cuisines, routines, favourites) and the monthly recap.

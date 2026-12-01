@@ -260,6 +260,16 @@ def _handle_consent(user_id: str, signal_id: int, payload: dict, context: dict) 
         store.set_usage(user_id, "consents", consents)
 
 
+def _handle_mood_delete(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
+    """The user deleted a day of their mood journal, or all of it (API your-food controller)."""
+    from app.your_food import journal
+
+    if payload.get("all") is True:
+        journal.delete(user_id, None)
+    elif isinstance(payload.get("day"), str):
+        journal.delete(user_id, payload["day"])
+
+
 def _handle_memory_edit(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
     """The user corrected or deleted a food-memory fact (API memory controller)."""
     from app.memory import curator
@@ -334,6 +344,7 @@ _HANDLERS: dict[str, Callable[[str, int, dict, dict], None]] = {
     "kc_pantry": _kc("pantry"),
     "consent": _handle_consent,
     "memory_edit": _handle_memory_edit,
+    "mood_delete": _handle_mood_delete,
 }
 
 
