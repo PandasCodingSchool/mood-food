@@ -34,17 +34,23 @@ Existing names are kept. "Planned" events are in the PRD and get added with thei
 
 | Area | Event | Where | Status |
 | --- | --- | --- | --- |
-| Activation | `onboarding_finished`, `preferences_onboarding_completed`, `guest_continue`, `signup_email_success`, `email_verified`, `swiggy_connect_started` | mobile | live |
+| Activation | `onboarding_finished`, `preferences_onboarding_completed`, `guest_continue`, `signup_email_success`, `signup_otp_success`, `login_email_success`, `login_otp_success`, `password_reset_success`, `email_verified`, `swiggy_connect_started` | mobile | live |
 | | `consent_updated` | API (server) | live |
 | | `account_deleted` | API (server, no user id) | live |
 | MoodFood | `mood_checkin_saved`, `mood_journey_complete`, `game_started`, `game_completed`, `recommendation_viewed`, `recommendation_liked`, `recommendation_unliked`, `recommendation_vetoed`, `mind_reader_verdict`, `house_revealed` | mobile | live |
 | Social | `group_created`, `group_joined` | mobile | live |
 | Site | `landing_page_viewed`, `waitlist_joined` | site | live |
 | KitchenCircle | `household_created`, `autofill_applied`, `meal_feedback_given`, `grocery_list_built`, `cart_confirmed` | API (server) | planned |
-| Haldi | `haldi_message_sent`, `haldi_action_applied`, `haldi_action_rejected`, `haldi_fallback_used` | API (server) | planned |
-| Memory | `memory_viewed`, `memory_fact_corrected`, `memory_fact_deleted`, `memory_paused`, `data_exported` | mobile / API | planned |
+| Haldi | `haldi_message_sent`, `haldi_action_applied` (API) · `haldi_action_confirmed` (mobile) | API (server) / mobile | live behind `haldi_personal` |
+| | `haldi_action_rejected`, `haldi_fallback_used` | API (server) | planned |
+| Memory | `memory_viewed`, `memory_fact_corrected`, `memory_fact_deleted`, `memory_household_changed`, `memory_paused`, `memory_resumed`, `memory_forgotten_all` | API (server) | live behind `memory_facts` |
+| | `data_exported` | API (server, counts only) | live |
 | Your Food | `your_food_viewed`, `journal_viewed`, `mood_day_deleted`, `mood_history_deleted` (API, counts only) · `recap_shared` (mobile) | API (server) / mobile | live behind `your_food` / `mood_journal` |
-| Nudges | `nudge_sent`, `nudge_opened`, `nudge_dismissed`, `nudge_muted` | API / mobile | planned |
+| Nudges | `nudge_sent`, `nudge_muted` | API (server) | live behind `nudges` |
+| | `nudge_opened`, `nudge_dismissed` | mobile | planned |
+
+Every event the API and the app send must be listed here: `apps/api/src/misc/analytics-contract.test.ts` checks names,
+the `object_action` shape and that no event carries personal-data properties.
 
 ## Reading it
 
