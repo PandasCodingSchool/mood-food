@@ -12,7 +12,7 @@ const MAX_BATCH = 50;
 
 let memoryQueue: SignalEvent[] = [];
 let hydrated = false;
-let flushing = false;
+let flushing: Promise<void> | null = null;
 
 async function hydrate(): Promise<void> {
   if (hydrated) return;
@@ -52,10 +52,16 @@ export async function logSignals(signals: SignalEvent[]): Promise<void> {
   void flushSignals();
 }
 
-/** Attempt to send everything queued. Safe to call anytime (e.g. on foreground). */
-export async function flushSignals(): Promise<void> {
-  if (flushing) return;
-  flushing = true;
+/** Attempt to send everything queued. Safe to call anytime (e.g. on foreground); while a flush is running this
+ *  waits for that one, so awaiting it means what was queued before has been sent (or kept for later). */
+export function flushSignals(): Promise<void> {
+  flushing ??= send().finally(() => {
+    flushing = null;
+  });
+  return flushing;
+}
+
+async function send(): Promise<void> {
   try {
     await hydrate();
     while (memoryQueue.length > 0) {
@@ -72,8 +78,6 @@ export async function flushSignals(): Promise<void> {
     }
   } catch {
     // offline — queue survives for the next flush
-  } finally {
-    flushing = false;
   }
 }
 

@@ -1,8 +1,13 @@
 // Personal Haldi: your own food agent in MoodFood. The agent lives in the intelligence service;
 // this only sends a message (with the last few turns) and normalises the picks for the dish screens.
+import type { Mood } from '@moodfood/tokens';
 import type { Recommendation, RecommendationResponse } from '../types';
+import { trackEvent } from '../utils/analytics';
 import { normaliseRecommendations } from './aiRecommendations';
 import { API_BASE_URL, getHeaders } from './apiBase';
+import { getTodayCheckin, saveTodayCheckin, today } from './moodState';
+import { bumpQuestProgress } from './quests';
+import { flushSignals, logSignal } from './signals';
 
 export interface HaldiTurn { role: 'user' | 'haldi'; text: string }
 export interface HaldiAnswer {
@@ -10,6 +15,29 @@ export interface HaldiAnswer {
   recommendations: Recommendation[];
   reasons: Record<string, { kind: string; text: string }>;
   game: { id: string; title: string; route: string } | null;
+  /** A check-in mood Haldi proposes after the person said how they feel; saved only if they tap it. */
+  mood: Mood | null;
+}
+
+// Check-in levels (1–10, as the check-in screen saves them) that read back as each mood (moodFromCheckin).
+const FEELING_LEVELS: Record<Mood, { energy: number; stress: number; hunger: number; social: number }> = {
+  happy: { energy: 6, stress: 2, hunger: 6, social: 4 },
+  hungry: { energy: 6, stress: 4, hunger: 8, social: 4 },
+  tired: { energy: 2, stress: 4, hunger: 6, social: 4 },
+  stressed: { energy: 6, stress: 8, hunger: 6, social: 4 },
+  adventurous: { energy: 8, stress: 2, hunger: 6, social: 8 },
+};
+
+/** Save today's check-in from Haldi: the same check-in, signal and streak as the check-in screen, flushed now so
+ *  Haldi's next picks already use it. Keeps today's occasion if one was set. */
+export async function setTodaysFeeling(mood: Mood, source: 'haldi_chip' | 'haldi_suggested'): Promise<void> {
+  const values = FEELING_LEVELS[mood];
+  const occasion = (await getTodayCheckin())?.occasion;
+  await saveTodayCheckin({ ...values, occasion });
+  await logSignal('mood_checkin', values);
+  await flushSignals();
+  void bumpQuestProgress('mood_streak_7', 1, today());
+  trackEvent('mood_checkin_saved', { mood, occasion: occasion ?? 'comfort', source });
 }
 
 export async function askHaldi(message: string, recent: HaldiTurn[]): Promise<HaldiAnswer | null> {
@@ -22,7 +50,8 @@ export async function askHaldi(message: string, recent: HaldiTurn[]): Promise<Ha
     if (!res.ok) return null;
     const data = await res.json();
     const cards = normaliseRecommendations({ success: true, recommendations: data.recommendations ?? [] } as RecommendationResponse);
-    return { reply: data.reply, recommendations: cards.recommendations, reasons: data.reasons ?? {}, game: data.game ?? null };
+    return { reply: data.reply, recommendations: cards.recommendations, reasons: data.reasons ?? {}, game: data.game ?? null,
+      mood: data.mood && data.mood in FEELING_LEVELS ? (data.mood as Mood) : null };
   } catch {
     return null;
   }

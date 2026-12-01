@@ -88,7 +88,9 @@ function CheckinBody({ levels, setLevels, occasion, setOccasion }: {
     trackEvent('mood_checkin_saved', { mood, occasion });
     await refreshMood();
     toast('Check-in saved · streak kept alive');
-    router.replace((next as never) || '/recommendations');
+    // `next: 'back'` returns to the screen that opened the check-in (Haldi), keeping its state.
+    if (next === 'back' && router.canGoBack()) router.back();
+    else router.replace(((next !== 'back' && next) as never) || '/recommendations');
   };
 
   return (

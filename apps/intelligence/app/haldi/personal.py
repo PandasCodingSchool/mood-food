@@ -3,7 +3,8 @@
 Code builds everything the agent may use: the person's food memory, tonight's ranked picks (``brain.suggest``,
 cached) and the fixed list of games. The agent replies and chooses picks / a game from those lists only; a
 validator enforces that, and a template reply stands in when the model is off or out of bounds. v1 reads and
-recommends; it does not change plans or memory (those need confirmation flows).
+recommends; it does not change plans or memory (those need confirmation flows). When the person says how they
+feel, the agent may propose one of the app's check-in moods; the app shows it as a button and only a tap saves it.
 """
 
 from __future__ import annotations
@@ -33,16 +34,20 @@ GAMES: dict[str, tuple[str, str]] = {
     "bracket": ("Bracket", "/games/bracket"),
     "pantry": ("Pantry mode", "/games/pantry"),
 }
+# The app's check-in moods (apps/mobile MOOD_COPY). Haldi only proposes one; the person confirms it in the app.
+MOODS = ("happy", "hungry", "tired", "stressed", "adventurous")
 
 _SYSTEM = """You are Haldi, this person's own food agent in the MoodFood app. You take the daily "what should I eat?" decision
 off their plate and bring a little variety. Use ONLY what you are given:
 - `memory`: what you know about how they eat (their own memory, private to them).
 - `tonight`: ranked dish picks for now, each with an id and a reason. Recommend only from these, by id.
 - `games`: quick decision games you can offer when they can't decide or want something new.
+- `moods`: today's check-in options. Only when the person plainly says how they feel, set `mood` to the closest one; the
+  app asks them to confirm it. Otherwise `mood` is null. Never guess a mood from what they want to eat.
 Reply in at most two short, warm sentences, as yourself. Pick 1–3 dishes from `tonight` when they want food ideas; offer
 at most one game when it would help. Never invent dishes, places, prices or facts. Never mention mood, stress, health,
 diets, weight or calories. No exclamation marks, lists or emoji.
-Reply as JSON: {"reply": str, "pick_ids": [str], "game": str | null}"""
+Reply as JSON: {"reply": str, "pick_ids": [str], "game": str | null, "mood": str | null}"""
 
 
 def validate(out: dict, pick_ids: set[str]) -> Optional[str]:
@@ -59,6 +64,8 @@ def validate(out: dict, pick_ids: set[str]) -> Optional[str]:
         return "picks outside tonight's list"
     if out.get("game") not in (None, *GAMES):
         return "unknown game"
+    if out.get("mood") not in (None, *MOODS):
+        return "unknown mood"
     return None
 
 
@@ -88,6 +95,7 @@ async def chat(user_id: str, message: str, recent: list[dict], slot: Optional[st
                          "reason": (reasons.get(r["dish"]["id"]) or {}).get("text")} for r in recs],
             "slot": tonight.get("slot"),
             "games": [{"id": g, "name": name} for g, (name, _) in GAMES.items()],
+            "moods": list(MOODS),
         }
         turns = [{"role": "user" if t.get("role") == "user" else "assistant", "content": str(t.get("text", ""))[:500]} for t in recent[-6:]]
         try:
@@ -98,16 +106,18 @@ async def chat(user_id: str, message: str, recent: list[dict], slot: Optional[st
             rejected = validate(out, set(by_id))
             if not rejected:
                 answer, method = {"reply": re.sub(r"\s+", " ", out["reply"]).strip(), "pick_ids": out.get("pick_ids") or [],
-                                  "game": out.get("game")}, "agent"
+                                  "game": out.get("game"), "mood": out.get("mood")}, "agent"
         except Exception as exc:  # noqa: BLE001 — the template answer always stands
             logger.warning("personal Haldi failed: %s", type(exc).__name__)
-    trace.emit("haldi.personal", method=method, rejected=rejected, picks=answer["pick_ids"], game=answer["game"])
+    trace.emit("haldi.personal", method=method, rejected=rejected, picks=answer["pick_ids"], game=answer["game"],
+               mood=answer.get("mood"))
     game = answer["game"]
     return {
         "reply": answer["reply"],
         "recommendations": [by_id[i] for i in answer["pick_ids"] if i in by_id],
         "reasons": {i: reasons[i] for i in answer["pick_ids"] if i in reasons},
         "game": {"id": game, "title": GAMES[game][0], "route": GAMES[game][1]} if game in GAMES else None,
+        "mood": answer.get("mood"),
         "slot": tonight.get("slot"),
         "method": method,
     }

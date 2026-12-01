@@ -21,7 +21,7 @@ import json
 import time
 import uuid
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from app.brain import facts as brain_facts
@@ -43,8 +43,12 @@ NO_MOOD = "neutral"   # no check-in today: matches no dish mood tag, so the mood
 
 
 def _fingerprint(user_id: str) -> list:
+    from app.learning import live_state
+
     orders = brain_orders.load(user_id)
-    return [len(orders), orders[-1].get("ordered_at") if orders else None,
+    # Today's check-in shapes the picks (live_state), so a new one must not be served stale picks.
+    checkin = live_state._todays_checkin(user_id, datetime.now(timezone.utc).date().isoformat())
+    return [checkin, len(orders), orders[-1].get("ordered_at") if orders else None,
             len(store.get_usage(user_id, "grocery_orders", {}) or {}), int(store.get_usage(user_id, "games_finished", 0) or 0),
             store.get_usage(user_id, "last_craving_day"), (store.get_usage(user_id, "house_state", {}) or {}).get("house")]
 

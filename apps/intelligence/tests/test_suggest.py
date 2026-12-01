@@ -55,6 +55,16 @@ async def test_cache_no_jev_calls_on_repeat_but_new_evidence_and_ttl_recompute(u
         assert (await sos.suggest(user, slot="dinner", daytype="weekend"))["cached"] is False
 
 
+async def test_a_new_check_in_today_recomputes_the_picks(user):
+    fake = FakeJev(fit=lambda n: 0.7)
+    with patch.object(jev, "get_client", return_value=fake):
+        await sos.suggest(user, slot="dinner", daytype="weekday")
+        assert (await sos.suggest(user, slot="dinner", daytype="weekday"))["cached"] is True
+        store.execute("INSERT INTO mood_checkins (user_id, signal_id, energy, stress, hunger, social, day) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                      (user, 1, 2, 4, 6, 4, datetime.now(timezone.utc).date().isoformat()))   # set "tired" from Haldi
+        assert (await sos.suggest(user, slot="dinner", daytype="weekday"))["cached"] is False
+
+
 async def test_without_history_there_is_no_stretch():
     r = await sos.suggest("nobody", slot="lunch", daytype="weekday")
     assert r["stretch_dish_id"] is None and len(r["recommendations"]) == 3

@@ -39,6 +39,18 @@ async def test_the_agent_picks_from_tonight_and_can_offer_a_game(monkeypatch):
     assert [r["dish"]["id"] for r in out["recommendations"]] == ["d0"]
     assert out["reasons"] == {"d0": TONIGHT["reasons"]["d0"]}
     assert out["game"] == {"id": "wheel", "title": "Meal Roulette", "route": "/games/wheel"}
+    assert out["mood"] is None
+
+
+async def test_the_agent_may_propose_a_check_in_mood_for_the_app_to_confirm(monkeypatch):
+    monkeypatch.setattr(settings, "openai_api_key", "k")
+    with _agent({"reply": "Something warm and easy then: rajma chawal.", "pick_ids": ["d0"], "game": None, "mood": "tired"}):
+        out = await personal.chat("u1", "long day, I'm exhausted", [])
+    assert out["method"] == "agent" and out["mood"] == "tired"
+
+
+async def test_the_template_never_proposes_a_mood():
+    assert (await personal.chat("u1", "I'm exhausted", []))["mood"] is None
 
 
 @pytest.mark.parametrize("bad", [
@@ -47,12 +59,13 @@ async def test_the_agent_picks_from_tonight_and_can_offer_a_game(monkeypatch):
     {"reply": "A healthier pick tonight.", "pick_ids": ["d1"], "game": None},                        # health framing
     {"reply": "Play this.", "pick_ids": [], "game": "poker"},                                         # unknown game
     {"reply": " ".join(["word"] * 60), "pick_ids": [], "game": None},                                 # too long
+    {"reply": "Rajma chawal tonight.", "pick_ids": ["d0"], "game": None, "mood": "melancholy"},        # not a check-in mood
 ])
 async def test_anything_out_of_bounds_falls_back_to_the_template(monkeypatch, bad):
     monkeypatch.setattr(settings, "openai_api_key", "k")
     with _agent(bad):
         out = await personal.chat("u1", "dinner?", [])
-    assert out["method"] == "template"
+    assert out["method"] == "template" and out["mood"] is None
     assert all(r["dish"]["id"] in {"d0", "d1", "d2"} for r in out["recommendations"])
 
 

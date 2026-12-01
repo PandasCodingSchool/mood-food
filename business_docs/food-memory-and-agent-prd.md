@@ -505,6 +505,10 @@ unconfirmed home meal; a confirmed one stands); "orders most on a weekday" now n
   "Ask Haldi" in Profile. Context: the person's whole memory + tonight's ranked picks (`brain.suggest`) + the game list.
   The agent replies and may only choose those picks and games (validator; template fallback). Read-only in v1.
   Verified live: "I can't decide" → one pick with its reason, one model call recorded in `llm_calls`.
+- **Haldi is the MoodFood centre button** (with `haldi_personal`; else the check-in, as before). Today's mood can be set
+  in Haldi: chips save the same check-in as the check-in screen (signal flushed before Haldi answers), and when the person
+  says how they feel the agent may propose one of the five check-in moods, saved only on tap. Haldi's own reply still
+  never names a mood. Picks recompute when today's check-in changes (it is in the `suggest` cache key).
 - **Not yet:** write tools (remember/forget from chat, prepare carts, plan from memory), nudges, cross-mode influence
   on the planner (X1, X4), Haldi naming the household's memory in its replies beyond the shared context.
 
