@@ -2,6 +2,7 @@ import { Global, Inject, Injectable, Logger, Module } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Env } from '../config/env.js';
 import { fetchWithTimeout, isAbort } from '../common/http.js';
+import { requestContext } from '../common/request-context.js';
 import { ENV } from '../core/tokens.js';
 
 /** Set by the intelligence service when Swiggy rejected the forwarded per-user token. */
@@ -31,9 +32,13 @@ export class IntelligenceService {
 
   headers(opts: { swiggyToken?: string | null; requestId?: string; sync?: boolean } = {}) {
     const h: Record<string, string> = { 'Content-Type': 'application/json' };
+    // Defaults to the current request's id and user (RequestContextInterceptor): log correlation, per-user model cost.
+    const ctx = requestContext();
+    const requestId = opts.requestId ?? ctx?.requestId;
     if (this.env.AI_SERVICE_KEY) h.Authorization = `Bearer ${this.env.AI_SERVICE_KEY}`;
     if (opts.swiggyToken) h['X-Swiggy-User-Token'] = opts.swiggyToken;
-    if (opts.requestId) h['X-Request-Id'] = opts.requestId;
+    if (requestId) h['X-Request-Id'] = requestId;
+    if (ctx?.userId) h['X-User-Id'] = ctx.userId;
     if (opts.sync && this.env.INTELLIGENCE_SYNC_KEY) h['x-sync-key'] = this.env.INTELLIGENCE_SYNC_KEY;
     return h;
   }

@@ -62,6 +62,8 @@ export const envSchema = z.object({
   KITCHEN_CIRCLE_LIVE_WRITES_ENABLED: bool.default(false),
   // Off: KitchenCircle never reads the member's MoodFood profile (standalone extraction readiness).
   KITCHEN_CIRCLE_MOODFOOD_PROFILE_ENABLED: bool.default(true),
+  // Feature flags (feature_flags table) forced off, comma-separated keys: a kill switch that needs no database write.
+  FLAGS_KILL: z.string().default(''),
   SWIGGY_OAUTH_REDIRECT_URI: z.string().default('https://moodfood.fun/api/swiggy/oauth/callback'),
   FRONTEND_ORIGIN: z.string().default('https://moodfood.fun'),
 

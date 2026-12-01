@@ -184,6 +184,13 @@
                 Waitlist
               </button>
               <button
+                onclick="showTab('metrics')"
+                id="tab-metrics"
+                class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium"
+              >
+                Product Metrics
+              </button>
+              <button
                 onclick="showTab('orders')"
                 id="tab-orders"
                 class="tab-btn py-4 px-1 border-b-2 border-transparent text-gray-500 hover:text-gray-700 font-medium"
@@ -344,6 +351,12 @@
             </div>
           </div>
 
+          <!-- Product Metrics Tab (GET /api/admin/metrics; docs/analytics-events.md) -->
+          <div id="panel-metrics" class="tab-panel p-6 hidden">
+            <p class="text-sm text-gray-500 mb-4">Last 28 days. Active = an app event or a signal (background order syncs don't count).</p>
+            <div id="metricsBody" class="space-y-8 text-sm text-gray-800">Loading…</div>
+          </div>
+
           <!-- Waitlist Tab -->
           <div id="panel-waitlist" class="tab-panel p-6 hidden">
             <div class="overflow-x-auto">
@@ -454,6 +467,9 @@
         }
         if (tab === "orders") {
           loadOrderClicks();
+        }
+        if (tab === "metrics") {
+          loadMetrics();
         }
       }
 
@@ -577,6 +593,39 @@
       }
 
       // Load order clicks data
+      function metricsTable(title, columns, rows) {
+        const esc = (v) => String(v ?? "–").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+        const head = columns.map(([, label]) => `<th class="text-left px-3 py-2 font-medium text-gray-700">${esc(label)}</th>`).join("");
+        const body = rows.length
+          ? rows.map((r) => `<tr>${columns.map(([key]) => `<td class="px-3 py-2">${esc(r[key])}</td>`).join("")}</tr>`).join("")
+          : `<tr><td class="px-3 py-2 text-gray-400" colspan="${columns.length}">No data yet</td></tr>`;
+        return `<div><h2 class="text-lg font-semibold text-gray-900 mb-2">${esc(title)}</h2><table class="w-full"><thead class="bg-gray-50"><tr>${head}</tr></thead><tbody class="divide-y divide-gray-100">${body}</tbody></table></div>`;
+      }
+
+      async function loadMetrics() {
+        const el = document.getElementById("metricsBody");
+        try {
+          const res = await fetch("/api/admin/metrics?days=28", { headers: { Authorization: authCredentials } });
+          const m = await res.json();
+          const calls = m.model_calls || {};
+          const usd = (v) => (v == null ? "–" : `$${Number(v).toFixed(4)}`);
+          el.innerHTML = [
+            `<div class="text-2xl font-bold">${m.weekly_active_users} <span class="text-sm font-normal text-gray-500">weekly active users</span></div>`,
+            metricsTable("Activation funnel (users reaching each step)", [["event", "Step"], ["users", "Users"]], m.funnel),
+            metricsTable("Weekly retention", [["cohort_week", "First week"], ["users", "Users"], ["w1_pct", "Week 1 %"], ["w2_pct", "Week 2 %"], ["w4_pct", "Week 4 %"]], m.retention),
+            metricsTable("KitchenCircle loop (from signals)", [["type", "Signal"], ["events", "Events"], ["users", "Users"]], m.kitchen_circle),
+            calls.unavailable
+              ? `<p class="text-gray-500">Model-call costs unavailable (intelligence service not reachable).</p>`
+              : metricsTable(`Model calls by feature — total ${usd(calls.total && calls.total.cost_usd)} (${(calls.total && calls.total.unpriced_calls) || 0} unpriced calls)`,
+                  [["key", "Feature"], ["calls", "Calls"], ["failed", "Failed"], ["avg_latency_ms", "Avg ms"], ["tokens", "Tokens"], ["cost_usd", "Cost (USD)"]],
+                  (calls.by_kind || []).map((r) => ({ ...r, cost_usd: usd(r.cost_usd) }))),
+            metricsTable("Daily active users", [["day", "Day"], ["users", "Users"]], (m.daily_active_users || []).slice().reverse()),
+          ].join("");
+        } catch (error) {
+          el.textContent = "Could not load metrics.";
+        }
+      }
+
       async function loadOrderClicks() {
         try {
           const response = await fetch("/api/admin/order-clicks", {
