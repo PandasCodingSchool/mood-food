@@ -120,3 +120,12 @@ def test_routes(client):
     assert client.get(f"/api/your-food/{U}?month=2026-12").json()["month"] == "2026-12"
     assert client.get(f"/api/your-food/{U}/journal").status_code == 200
     assert client.get(f"/api/your-food/{U}?month=2026-13").status_code == 422
+
+
+def test_spend_is_only_there_when_asked_and_never_in_the_recap():
+    _seed(ORDERS, KC)
+    store.set_usage(U, "grocery_orders", {"g1": {"order_id": "g1", "ordered_at": "2026-12-03T10:00:00+05:30", "total": 640}})
+    assert "spend" not in summary.summary(U, "2026-12", TODAY)["cards"]
+    out = summary.summary(U, "2026-12", TODAY, spend=True)
+    assert out["cards"]["spend"] == {"food_orders": 600, "food_order_count": 2, "groceries": 640, "grocery_order_count": 1}
+    assert "₹" not in " ".join(out["recap"]["lines"]) and "600" not in " ".join(out["recap"]["lines"])

@@ -42,9 +42,10 @@ export class YourFoodController {
   }
 
   @Get()
-  async summary(@CurrentUser() user: AuthUser, @Query('month', { schema: month }) m?: string) {
+  async summary(@CurrentUser() user: AuthUser, @Query('month', { schema: month }) m?: string, @Query('spend') spend?: string) {
     await this.gate('your_food', user.id);
-    const out = await this.read<{ month: string; has_data?: boolean }>(`/api/your-food/${encodeURIComponent(user.id)}${m ? `?month=${m}` : ''}`);
+    const q = new URLSearchParams({ ...(m ? { month: m } : {}), ...(spend === 'true' ? { spend: 'true' } : {}) }).toString();
+    const out = await this.read<{ month: string; has_data?: boolean }>(`/api/your-food/${encodeURIComponent(user.id)}${q ? `?${q}` : ''}`);
     await this.analytics.track('your_food_viewed', user.id, { month: out.month, has_data: !!out.has_data });
     return out;
   }

@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Optional
 
 from app.history.normalise import IST
+from app.learning import store
 from app.memory import episodes as episodes_mod
 
 MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -149,6 +150,19 @@ def _favourites(month_eps: list[dict]) -> dict:
             "reordered": [{"name": names[k], "times": n} for k, n in counts.most_common(TOP) if n >= 2]}
 
 
+def _spend(user_id: str, month: str) -> dict:
+    """Opt-in (PRD §5.2): food orders and grocery orders this month, in rupees. Personal only; never in the recap."""
+    from app.brain import orders as brain_orders
+
+    first, last = bounds(month)
+    within = lambda o: first.isoformat() <= str(o.get("ordered_at") or "")[:10] <= last.isoformat()  # noqa: E731
+    amount = lambda rows: round(sum(float(o.get("total") or 0) for o in rows if within(o)))  # noqa: E731
+    food = brain_orders.load(user_id)
+    groceries = list((store.get_usage(user_id, "grocery_orders", {}) or {}).values())
+    return {"food_orders": amount(food), "food_order_count": sum(1 for o in food if within(o)),
+            "groceries": amount(groceries), "grocery_order_count": sum(1 for o in groceries if within(o))}
+
+
 def _recap(month: str, cards: dict) -> dict:
     v, h, c, f = cards["variety"], cards["home_vs_ordered"], cards["cuisines"], cards["favourites"]
     lines = []
@@ -167,7 +181,7 @@ def _recap(month: str, cards: dict) -> dict:
     return {"title": f"Your Food, {MONTH_NAMES[bounds(month)[0].month - 1]}", "lines": lines[:5]}
 
 
-def summary(user_id: str, month: Optional[str] = None, today: Optional[date] = None) -> dict[str, Any]:
+def summary(user_id: str, month: Optional[str] = None, today: Optional[date] = None, spend: bool = False) -> dict[str, Any]:
     today = today or datetime.now(IST).date()
     built = episodes_mod.build(user_id, today)
     all_eps, eat_out = built["episodes"], built["eat_out"]
@@ -187,6 +201,8 @@ def summary(user_id: str, month: Optional[str] = None, today: Optional[date] = N
         "routines": _routines(upto, eat_out, month),
         "favourites": _favourites(month_eps),
     }
+    if spend:
+        cards["spend"] = _spend(user_id, month)
     months = sorted(set(with_meals) | {month_of(today)}, reverse=True)[:12]
     return {"month": month, "label": label(month), "has_data": bool(month_eps), "cards": cards,
             "recap": _recap(month, cards), "months": months}

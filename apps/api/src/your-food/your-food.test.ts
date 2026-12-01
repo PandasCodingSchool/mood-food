@@ -57,3 +57,10 @@ test('deleting a day erases its check-ins, then tells the learner with no mood d
 test('an intelligence outage is a clean 503', async () => {
   assert.equal(await status(make({ down: true }).controller.summary(user)), 503);
 });
+
+test('spend is only asked for when the person opted in', async () => {
+  const { controller, paths } = make();
+  await controller.summary(user, '2026-12', 'true');
+  await controller.summary(user, undefined, 'nope');
+  assert.deepEqual(paths, ['/api/your-food/u1?month=2026-12&spend=true', '/api/your-food/u1']);
+});

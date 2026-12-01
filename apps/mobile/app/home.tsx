@@ -12,6 +12,7 @@ import { kitchenCircleEnabled } from '../src/features/kitchen-circle/api';
 import { ModeSwitch } from '../src/features/kitchen-circle/components';
 import { HeroPick, QuickChip, RailCard } from '../src/components/v2/RecCards';
 import PostMealPrompt from '../src/components/PostMealPrompt';
+import ConsentCard from '../src/components/ConsentCard';
 import NostalgiaPrompt from '../src/components/NostalgiaPrompt';
 import TwinTasteSection from '../src/components/TwinTasteSection';
 import { GAMES } from '../src/constants/games';
@@ -209,6 +210,8 @@ export default function HomeScreen() {
             <Text variant="button13" tone="accText">{checkedIn ? '· Re-check' : '· Check in'}</Text>
           </Pressable>
         </View>
+
+        <ConsentCard />
 
         <Surface radius={18} style={{ marginHorizontal: space.gutter, marginTop: 20, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <Icon name={w.icon as IconName} size={22} tone="accText" />

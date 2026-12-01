@@ -16,6 +16,8 @@ export interface YourFood {
     cuisines: { top: Array<{ cuisine: string; count: number }>; proteins: Array<{ protein: string; count: number }>; first_time: string[] };
     routines: string[];
     favourites: { loved_at_home: string[]; reordered: Array<{ name: string; times: number }> };
+    /** Only when asked for (opt-in, off by default). Rupees. */
+    spend?: { food_orders: number; food_order_count: number; groceries: number; grocery_order_count: number };
   };
 }
 
@@ -45,7 +47,10 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T | null> 
   }
 }
 
-export const fetchYourFood = (month?: string) => call<YourFood>(`/your-food${month ? `?month=${month}` : ''}`);
+export const fetchYourFood = (month?: string, spend = false) => {
+  const q = new URLSearchParams({ ...(month ? { month } : {}), ...(spend ? { spend: 'true' } : {}) }).toString();
+  return call<YourFood>(`/your-food${q ? `?${q}` : ''}`);
+};
 
 export const fetchJournal = (month?: string) => call<Journal>(`/your-food/journal${month ? `?month=${month}` : ''}`);
 

@@ -435,6 +435,26 @@ def strip_address(message: str) -> str:
     return rest if rest.strip() else message
 
 
+def _privacy_guard(req: InterpretRequest, result: InterpretResponse) -> InterpretResponse:
+    """PRD §10.2: a household reply that names something private of the speaker's (an order, a craving, a personal
+    memory) that they didn't say themselves and nothing planned names, is replaced, and logged as a privacy incident."""
+    from app.memory import context as memory_context
+
+    allowed = " ".join([req.message, *(a.summary for a in result.actions),
+                        *((o.label + " " + " ".join(a.summary for a in o.actions)) for o in (result.clarification.options if result.clarification else []))])
+    texts = [result.reply or "", result.clarification.question if result.clarification else ""]
+    found = sorted({t for text in texts for t in memory_context.leaks(text, req.memory_for, allowed)})
+    if not found:
+        return result
+    logger.warning("privacy incident: household reply named %d private term(s); replaced", len(found))
+    trace.emit("kitchen_circle.privacy_incident", terms=len(found))
+    safe = "; ".join(a.summary for a in result.actions) or "I can help plan this week's home meals."
+    update: dict = {"reply": safe}
+    if result.clarification and memory_context.leaks(result.clarification.question, req.memory_for, allowed):
+        update["clarification"] = None
+    return result.model_copy(update=update)
+
+
 async def interpret(req: InterpretRequest, emit=None) -> InterpretResponse:
     """Agent first (the model decides and acts through tools); the rule parser only when the model is unavailable.
     ``emit(text)`` receives live progress lines while the agent works."""
@@ -452,5 +472,7 @@ async def interpret(req: InterpretRequest, emit=None) -> InterpretResponse:
             result = interpreter.unknown_dish(interpreter.unknown_title)
     if result is None:
         result = InterpretResponse(reply=HELP, source="none")
+    if req.memory_for:
+        result = _privacy_guard(req, result)
     trace.emit("kitchen_circle.chat", source=result.source, actions=[a.type for a in result.actions], clarify=bool(result.clarification))
     return result

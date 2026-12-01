@@ -21,9 +21,9 @@ def _month(month: Optional[str]) -> Optional[str]:
 
 
 @router.get("/api/your-food/{user_id}", dependencies=[Depends(require_sync_key)])
-async def your_food(user_id: str, month: Optional[str] = Query(None)) -> dict:
+async def your_food(user_id: str, month: Optional[str] = Query(None), spend: bool = Query(False)) -> dict:
     await replay.ensure_user(user_id)
-    return summary.summary(user_id, _month(month))
+    return summary.summary(user_id, _month(month), spend=spend)
 
 
 @router.get("/api/your-food/{user_id}/journal", dependencies=[Depends(require_sync_key)])

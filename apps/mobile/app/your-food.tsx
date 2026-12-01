@@ -1,18 +1,22 @@
 // Your Food: a calm picture of how you eat, month by month — variety, home vs ordered, cuisines, routines and
 // favourites — from your orders and the home meals you confirmed. No calories, prices or judgement. The month's
 // recap can be shared (no prices, no restaurant names).
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Share, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { space } from '@moodfood/tokens';
-import { Button, IconButton, ListRow, Screen, SectionHeader, Surface, Text, useTheme } from '@moodfood/ui';
+import { Button, IconButton, ListRow, Screen, SectionHeader, Surface, Text, Toggle, useTheme } from '@moodfood/ui';
 import { ErrorBlock, LoadingBlock, TopBar } from '../src/components/v2';
 import { useFlag, useFlagState } from '../src/hooks/useFlags';
 import { fetchYourFood, type YourFood } from '../src/services/yourFood';
 import { trackEvent } from '../src/utils/analytics';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+// Spend is opt-in and only for this person on this device (PRD §5.2).
+const SPEND_KEY = 'yourfood_show_spend';
 
 export default function YourFoodScreen() {
   const router = useRouter();
@@ -22,14 +26,23 @@ export default function YourFoodScreen() {
   const [data, setData] = useState<YourFood | null>(null);
   const [month, setMonth] = useState<string | undefined>(undefined);
   const [error, setError] = useState(false);
+  const [showSpend, setShowSpend] = useState<boolean | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(SPEND_KEY).then((v) => setShowSpend(v === '1')).catch(() => setShowSpend(false));
+  }, []);
 
   const load = useCallback(async (m?: string) => {
+    if (showSpend === null) return;
     setError(false);
-    const out = await fetchYourFood(m);
+    const out = await fetchYourFood(m, showSpend);
     if (!out) setError(true);
     else setData(out);
-  }, []);
+  }, [showSpend]);
   useFocusEffect(useCallback(() => void load(month), [load, month]));
+  const toggleSpend = (on: boolean) => {
+    setShowSpend(on);
+    void AsyncStorage.setItem(SPEND_KEY, on ? '1' : '0').catch(() => {});
+  };
 
   // `months` is newest first; step through the months that have meals (and this one).
   const at = data ? data.months.indexOf(data.month) : -1;
@@ -151,6 +164,19 @@ export default function YourFoodScreen() {
                 <Text variant="body14" tone="ink2" align="center">Orders and the home meals you confirm in KitchenCircle show up here.</Text>
               </Surface>
             )}
+            <SectionHeader title="Spend" />
+            <Surface radius={22} padding={16} style={{ marginHorizontal: space.gutter, gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Text variant="bodyStrong14" style={{ flex: 1 }}>Show what I spent</Text>
+                <Toggle label="Show what I spent" value={!!showSpend} onChange={toggleSpend} />
+              </View>
+              {showSpend && data.cards.spend ? (
+                <>
+                  <Text variant="body14">{`Food orders: ${rupees(data.cards.spend.food_orders)} (${plural(data.cards.spend.food_order_count, 'order')})`}</Text>
+                  <Text variant="body14">{`Groceries: ${rupees(data.cards.spend.groceries)} (${plural(data.cards.spend.grocery_order_count, 'order')})`}</Text>
+                </>
+              ) : <Text variant="caption12" tone="ink2">Off by default. Only you see it, and it never goes in your shared recap.</Text>}
+            </Surface>
             <Text variant="caption12" tone="ink2" align="center" style={{ marginTop: 18, paddingHorizontal: space.page }}>
               From your orders and confirmed home meals. No calories, no prices, no judgement.
             </Text>

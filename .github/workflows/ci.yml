@@ -48,6 +48,9 @@ jobs:
           cache: pip
           cache-dependency-path: apps/intelligence/requirements.txt
       - run: pip install -r requirements.txt
+      # Food-memory privacy red-team (PRD §11.3): its own step so a leak is named in CI; any failure blocks release.
+      - name: Privacy red-team (blocking)
+        run: python -m pytest -q -m privacy
       - run: python -m pytest -q
       - name: pytest on Postgres + pgvector (fresh schema per test)
         run: python -m pytest -q
