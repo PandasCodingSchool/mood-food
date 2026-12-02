@@ -120,3 +120,67 @@ async def test_bad_actions_fall_back_to_the_template(monkeypatch, remembered, ac
     with _agent({"reply": "Okay.", "pick_ids": ["d0"], "game": None, "action": action}):
         out = await personal.chat("u1", "do it", [])
     assert out["method"] == "template" and out["action"] is None
+
+
+def _turns(*replies):
+    return patch("app.llm.JsonChat.ainvoke", new=AsyncMock(side_effect=[SimpleNamespace(content=json.dumps(r)) for r in replies]))
+
+
+async def test_a_specific_ask_searches_then_recommends_from_the_results(monkeypatch):
+    from app.haldi import search as dish_search
+
+    seen = {}
+
+    async def fake_search(user_id, **q):
+        seen.update(q)
+        cards = [{"dish": {"id": "md_001", "name": "Hummus Platter", "cuisine": "mediterranean"}},
+                 {"dish": {"id": "md_101", "name": "Chicken Shawarma Roll", "cuisine": "mediterranean"}}]
+        return {"recommendations": cards, "query": {"cuisines": ["mediterranean"], "feel": ["light"], "dish": None}}
+
+    monkeypatch.setattr(dish_search, "search", fake_search)
+    monkeypatch.setattr(settings, "openai_api_key", "k")
+    with _turns({"search": {"cuisines": ["middle eastern"], "feel": ["light"], "dish": None, "veg_only": False}},
+                {"reply": "Hummus or a shawarma roll would hit the spot.", "pick_ids": ["md_001", "md_101"], "game": None}):
+        out = await personal.chat("u1", "something light and middle eastern", [], preferences={"allergies": ["nuts"]})
+    assert [r["dish"]["name"] for r in out["recommendations"]] == ["Hummus Platter", "Chicken Shawarma Roll"]
+    assert out["reasons"]["md_001"] == {"kind": "search", "text": "Light, Mediterranean"}
+    assert seen["preferences"] == {"allergies": ["nuts"]} and out["searched"][0]["cuisines"] == ["mediterranean"]
+
+
+async def test_picks_must_come_from_tonight_or_the_search(monkeypatch):
+    from app.haldi import search as dish_search
+
+    monkeypatch.setattr(dish_search, "search", AsyncMock(return_value={"recommendations": [], "query": {"cuisines": [], "feel": [], "dish": "sushi"}}))
+    monkeypatch.setattr(settings, "openai_api_key", "k")
+    with _turns({"search": {"dish": "sushi"}}, {"reply": "Try the salmon nigiri.", "pick_ids": ["made-up"], "game": None}):
+        out = await personal.chat("u1", "sushi?", [])
+    assert out["method"] == "template"
+
+
+async def test_endless_searching_falls_back(monkeypatch):
+    from app.haldi import search as dish_search
+
+    monkeypatch.setattr(dish_search, "search", AsyncMock(return_value={"recommendations": [], "query": {"cuisines": [], "feel": [], "dish": None}}))
+    monkeypatch.setattr(settings, "openai_api_key", "k")
+    with _turns(*[{"search": {"dish": "x"}}] * 3):
+        out = await personal.chat("u1", "anything", [])
+    assert out["method"] == "template" and len(out["searched"]) == personal.MAX_SEARCHES
+
+
+async def test_an_unsure_person_gets_one_short_question(monkeypatch):
+    monkeypatch.setattr(settings, "openai_api_key", "k")
+    q = {"text": "Something light or something filling?", "options": ["Light", "Filling", "Surprise me"]}
+    with _agent({"reply": "Happy to help you choose.", "pick_ids": ["d0"], "game": None, "question": q}):
+        out = await personal.chat("u1", "no idea what I want", [])
+    assert out["method"] == "agent" and out["question"] == q
+
+
+@pytest.mark.parametrize("q", [
+    {"text": "Pick one", "options": ["Only one"]},                                     # needs 2–4 answers
+    {"text": "Feeling stressed? Comfort food?", "options": ["Yes", "No"]},              # framing
+    {"text": "x", "options": ["a" * 50, "b"]},                                         # answers too long
+])
+async def test_bad_questions_fall_back(monkeypatch, q):
+    monkeypatch.setattr(settings, "openai_api_key", "k")
+    with _agent({"reply": "Okay.", "pick_ids": ["d0"], "game": None, "question": q}):
+        assert (await personal.chat("u1", "hmm", []))["method"] == "template"

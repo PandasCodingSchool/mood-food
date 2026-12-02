@@ -536,6 +536,12 @@ unconfirmed home meal; a confirmed one stands); "orders most on a weekday" now n
 | Quality (§11) | privacy red-team (`-m privacy`, own blocking CI step) + household reply privacy guard; agent evals (`python -m evals.agents --live`, 10/10 live); analytics contract test | — |
 | Flags (§8.5) | `kitchen_circle`, `kitchen_circle_moodfood_profile` (migration 0023, seeded on; env = kill switch). Live Swiggy write switches stay env-only. | — |
 
+Personal Haldi, conversational ordering (2026-12-02): Haldi searches dishes for what you ask (`app/haldi/search.py`: cuisine
+words incl. regions like Middle Eastern → Levant/Turkey/Yemen, feel words → sensory cravings, a dish name; your hard
+limits and today's check-in via the shortlist), asks one short question with tappable answers when you're unsure,
+offers games, and listens (voice in, `POST /haldi/voice`). A suggested dish opens "where to order" (`/order/choose`:
+live Swiggy `search_menu`, best match per restaurant), then that restaurant with the dish in the cart.
+
 Still open, by design or by decision: D3/D5 and Q1–Q8 (yours), legal review before P2, the analyst agent (needs traffic),
 Phase 4 experiments, a recap image card (v1 shares text), Q2 manual logging beyond Haldi. To deploy: migrations
 0022–0023 (API) and 0005–0006 (intelligence), `LLM_PRICES_JSON`, then turn flags on per cohort.

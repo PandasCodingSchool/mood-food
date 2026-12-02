@@ -129,3 +129,24 @@ def test_spend_is_only_there_when_asked_and_never_in_the_recap():
     out = summary.summary(U, "2026-12", TODAY, spend=True)
     assert out["cards"]["spend"] == {"food_orders": 600, "food_order_count": 2, "groceries": 640, "grocery_order_count": 1}
     assert "₹" not in " ".join(out["recap"]["lines"]) and "600" not in " ".join(out["recap"]["lines"])
+
+
+async def test_haldi_search_finds_named_and_described_dishes_within_hard_limits():
+    from app.haldi import search
+
+    light = await search.search(U, cuisines=["middle eastern"], feel=["light"])
+    assert light["query"]["cuisines"] == ["mediterranean"] and all(r["dish"]["cuisine"] == "mediterranean" for r in light["recommendations"])
+    hummus = await search.search(U, dish="hummus")
+    assert hummus["recommendations"][0]["dish"]["name"] == "Hummus Platter"
+    veg = await search.search(U, dish="shawarma", veg_only=True)
+    assert veg["recommendations"] and all("Chicken" not in r["dish"]["name"] for r in veg["recommendations"])
+    nut_free = await search.search(U, dish="hummus", preferences={"allergies": ["nuts"]})
+    assert all(r["dish"]["name"] != "Hummus Platter" for r in nut_free["recommendations"])   # catalog tags hummus with nuts
+
+
+def test_feel_words_and_fattoush():
+    from app.brain.insights import BANNED
+    from app.haldi import search
+
+    assert search.normalise_feel(["warm", "Healthy", "crispy", "nonsense"]) == ["comfort", "light", "crispy"]
+    assert not BANNED.search("Lebanese Fattoush") and BANNED.search("too much fat")

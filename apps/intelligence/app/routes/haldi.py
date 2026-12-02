@@ -24,9 +24,12 @@ class PersonalRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
     recent: list[Turn] = Field(default_factory=list, max_length=12)
     slot: Optional[str] = None
+    # The person's hard limits from the API (user_preferences): dish search never shows what they can't eat.
+    preferences: Optional[dict] = None
 
 
 @router.post("/api/haldi/personal", dependencies=[Depends(require_sync_key)])
 async def haldi_personal(body: PersonalRequest) -> dict:
     await replay.ensure_user(body.user_id)
-    return await personal.chat(body.user_id, body.message, [t.model_dump() for t in body.recent], slot=body.slot)
+    return await personal.chat(body.user_id, body.message, [t.model_dump() for t in body.recent], slot=body.slot,
+                               preferences=body.preferences)

@@ -19,6 +19,8 @@ export interface HaldiAnswer {
   mood: Mood | null;
   /** Something Haldi offers to do (remember, forget, log a meal); applied only if they tap it. */
   action: HaldiAction | null;
+  /** A short question with tappable answers, when they weren't sure what they wanted. */
+  question: { text: string; options: string[] } | null;
 }
 
 export type HaldiAction =
@@ -59,6 +61,28 @@ export async function setTodaysFeeling(mood: Mood, source: 'haldi_chip' | 'haldi
   trackEvent('mood_checkin_saved', { mood, occasion: occasion ?? 'comfort', source });
 }
 
+function toAnswer(data: Record<string, any>): HaldiAnswer {
+  const cards = normaliseRecommendations({ success: true, recommendations: data.recommendations ?? [] } as RecommendationResponse);
+  return { reply: data.reply, recommendations: cards.recommendations, reasons: data.reasons ?? {}, game: data.game ?? null,
+    mood: data.mood && data.mood in FEELING_LEVELS ? (data.mood as Mood) : null, action: data.action ?? null, question: data.question ?? null };
+}
+
+/** A spoken message: transcribed, then answered like a typed one. `transcript` is what Haldi heard. */
+export async function askHaldiVoice(clip: { base64: string; mimeType: string; seconds: number }, recent: HaldiTurn[]):
+  Promise<{ transcript: string; answer: HaldiAnswer } | { error: string }> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/haldi/voice`, {
+      method: 'POST', headers: await getHeaders(),
+      body: JSON.stringify({ audio: clip.base64, mimeType: clip.mimeType, seconds: clip.seconds, recent: recent.slice(-6) }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { error: (data as { message?: string }).message ?? "Couldn't hear that. Try again, or type it." };
+    return { transcript: String(data.transcript ?? ''), answer: toAnswer(data) };
+  } catch {
+    return { error: "Couldn't reach Haldi. Try again in a moment." };
+  }
+}
+
 export async function askHaldi(message: string, recent: HaldiTurn[]): Promise<HaldiAnswer | null> {
   try {
     const res = await fetch(`${API_BASE_URL}/haldi`, {
@@ -68,9 +92,7 @@ export async function askHaldi(message: string, recent: HaldiTurn[]): Promise<Ha
     });
     if (!res.ok) return null;
     const data = await res.json();
-    const cards = normaliseRecommendations({ success: true, recommendations: data.recommendations ?? [] } as RecommendationResponse);
-    return { reply: data.reply, recommendations: cards.recommendations, reasons: data.reasons ?? {}, game: data.game ?? null,
-      mood: data.mood && data.mood in FEELING_LEVELS ? (data.mood as Mood) : null, action: data.action ?? null };
+    return toAnswer(data);
   } catch {
     return null;
   }

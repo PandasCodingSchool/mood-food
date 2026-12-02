@@ -41,7 +41,7 @@ Existing names are kept. "Planned" events are in the PRD and get added with thei
 | Social | `group_created`, `group_joined` | mobile | live |
 | Site | `landing_page_viewed`, `waitlist_joined` | site | live |
 | KitchenCircle | `household_created`, `autofill_applied`, `meal_feedback_given`, `grocery_list_built`, `cart_confirmed` | API (server) | planned |
-| Haldi | `haldi_message_sent`, `haldi_action_applied` (API) · `haldi_action_confirmed` (mobile) | API (server) / mobile | live behind `haldi_personal` |
+| Haldi | `haldi_message_sent` (with `via`: text / voice, `searched`), `haldi_action_applied` (API) · `haldi_action_confirmed`, `restaurants_listed`, `restaurant_chosen` (mobile) | API (server) / mobile | live behind `haldi_personal` |
 | | `haldi_action_rejected`, `haldi_fallback_used` | API (server) | planned |
 | Memory | `memory_viewed`, `memory_fact_corrected`, `memory_fact_deleted`, `memory_household_changed`, `memory_paused`, `memory_resumed`, `memory_forgotten_all` | API (server) | live behind `memory_facts` |
 | | `data_exported` | API (server, counts only) | live |
