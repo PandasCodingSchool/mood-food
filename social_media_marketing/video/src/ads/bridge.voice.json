@@ -7,39 +7,40 @@
   "lines": [
     {
       "scene": "Hook",
-      "text": "Every day, the same question. What do we eat?"
+      "text": "रोज़ वही सवाल। आज क्या खाएँ?"
     },
     {
       "scene": "Islands",
-      "text": "Your kitchen is in one app. Your cravings in another. Your orders, somewhere else."
+      "text": "घर का खाना एक ऐप में। मूड कहीं और। और ऑर्डर्स, किसी तीसरी जगह।"
     },
     {
       "scene": "Fatigue",
-      "text": "So you start from scratch. Every single time."
+      "text": "तो हर बार, सब कुछ शुरू से सोचना पड़ता है।"
     },
     {
       "scene": "Bridge",
-      "text": "MoodFood builds the bridge."
+      "text": "मूडफ़ूड बनाता है ये पुल।"
     },
     {
       "scene": "Home",
-      "text": "What you cook at home, planned for the whole family."
+      "text": "घर में क्या बनेगा, पूरी फ़ैमिली के लिए प्लान।"
     },
     {
       "scene": "Mood",
-      "text": "How you feel today."
+      "text": "आज आपका मूड कैसा है।"
     },
     {
       "scene": "Orders",
-      "text": "And what you order, straight from Swiggy."
+      "text": "और बाहर से ऑर्डर, सीधे स्विगी से।"
     },
     {
       "scene": "Memory",
-      "text": "One memory across home and orders, so your agent truly knows your taste."
+      "text": "घर और ऑर्डर्स की एक ही याद, ताकि आपका एजेंट सच में आपका टेस्ट जाने।"
     },
     {
       "scene": "End",
-      "text": "MoodFood. One food agent, at home and out."
+      "text": "मूडफ़ूड। घर हो या बाहर, एक फ़ूड एजेंट।"
     }
-  ]
+  ],
+  "language": "hi"
 }

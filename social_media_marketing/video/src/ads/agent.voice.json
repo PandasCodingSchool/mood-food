@@ -7,35 +7,36 @@
   "lines": [
     {
       "scene": "Hook",
-      "text": "Something light. Maybe Middle Eastern?"
+      "text": "कुछ हल्का… शायद मिडल ईस्टर्न?"
     },
     {
       "scene": "Answer",
-      "text": "Haldi gets it."
+      "text": "हल्दी समझ गई।"
     },
     {
       "scene": "KnowsYou",
-      "text": "It knows your mood, your diet, and what you love, at home and out."
+      "text": "उसे पता है आपका मूड, आपकी डाइट, और घर-बाहर आपको क्या पसंद है।"
     },
     {
       "scene": "Unsure",
-      "text": "Not sure? It asks one quick question, or spins it with you."
+      "text": "डिसाइड नहीं हो रहा? वो एक छोटा सा सवाल पूछेगी, या आपके साथ स्पिन करेगी।"
     },
     {
       "scene": "Order",
-      "text": "Tap a dish, see who makes it near you, and it's in your cart."
+      "text": "डिश पर टैप करें, देखें पास में कौन बनाता है, और वो आपके कार्ट में।"
     },
     {
       "scene": "Voice",
-      "text": "Or just say it."
+      "text": "या बस बोल दीजिए।"
     },
     {
       "scene": "Household",
-      "text": "The same Haldi plans the week for your whole home."
+      "text": "वही हल्दी, पूरे घर का हफ़्ता भी प्लान करती है।"
     },
     {
       "scene": "End",
-      "text": "Haldi. Your own food agent, in MoodFood."
+      "text": "हल्दी। आपकी अपनी फ़ूड एजेंट, मूडफ़ूड में।"
     }
-  ]
+  ],
+  "language": "hi"
 }

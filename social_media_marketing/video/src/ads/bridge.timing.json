@@ -2,27 +2,27 @@
   {
     "scene": "Hook",
     "file": "audio/bridge-00.mp3",
-    "seconds": 2.534
+    "seconds": 2.769
   },
   {
     "scene": "Islands",
     "file": "audio/bridge-01.mp3",
-    "seconds": 4.284
+    "seconds": 5.355
   },
   {
     "scene": "Fatigue",
     "file": "audio/bridge-02.mp3",
-    "seconds": 2.534
+    "seconds": 2.717
   },
   {
     "scene": "Bridge",
     "file": "audio/bridge-03.mp3",
-    "seconds": 1.411
+    "seconds": 1.933
   },
   {
     "scene": "Home",
     "file": "audio/bridge-04.mp3",
-    "seconds": 2.952
+    "seconds": 3.109
   },
   {
     "scene": "Mood",
@@ -32,16 +32,16 @@
   {
     "scene": "Orders",
     "file": "audio/bridge-06.mp3",
-    "seconds": 2.873
+    "seconds": 2.325
   },
   {
     "scene": "Memory",
     "file": "audio/bridge-07.mp3",
-    "seconds": 3.997
+    "seconds": 3.918
   },
   {
     "scene": "End",
     "file": "audio/bridge-08.mp3",
-    "seconds": 2.717
+    "seconds": 3.187
   }
 ]

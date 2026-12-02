@@ -1,6 +1,6 @@
 # Two product ads (December 2026)
 
-Both are 120 BPM edits (every cut on a beat), voiced with ElevenLabs voice qN8pbJT5MZmCpNfGnOjd (The Flat keeps Ameya), with original music composed in code
+Both are 120 BPM edits (every cut on a beat), voiced in Hindi with ElevenLabs voice qN8pbJT5MZmCpNfGnOjd (The Flat keeps Ameya, in English), with original music composed in code
 and mastered to −14 LUFS. Each renders in two formats: **9:16** (1080×1920, Instagram Reels / Stories) and
 **4:5** (1080×1350, Instagram and LinkedIn feed). Real app footage where the data is public (catalog dishes,
 restaurants near the address); designed cards in the app's own style where the data would be personal (memory,
@@ -56,6 +56,9 @@ or quotes and no app screens appear on their phones. The app itself is real foot
 | 8 | Groceries | Rotis behind the grocery list and live cart (real) | Groceries, priced live, straight to the cart. |
 | 9 | Friday | Friends at dinner (stock 8811044) + "eating out Friday" to Haldi | Eating out on Friday? Just tell Haldi. |
 | 10 | End | KitchenCircle, "inside the MoodFood app" | KitchenCircle. Your flat's kitchen, sorted. |
+
+The Bridge and Your Food Agent voice-over scripts are in Hindi (`src/ads/*.voice.json`); the tables above give the
+English meaning. On-screen text stays English.
 
 Scene lengths (in beats) live in `src/ads/plan.json`; the compositions and the music both read it, so every cut
 and every musical hit line up. The voice is a designed mic (the simulator has no microphone to film).
