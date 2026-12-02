@@ -34,6 +34,7 @@ export class AuthController {
   ) {}
 
   @Public()
+  @RateLimit('signup')
   @Post('guest')
   guest(@Req() req: AppRequest) {
     return this.auth.guest(meta(req));
