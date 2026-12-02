@@ -4,6 +4,7 @@ import type { Env } from '../config/env.js';
 import { fetchWithTimeout, isAbort } from '../common/http.js';
 import { requestContext } from '../common/request-context.js';
 import { ENV } from '../core/tokens.js';
+import { resolveProxyTarget } from './proxy-target.js';
 
 /** Set by the intelligence service when Swiggy rejected the forwarded per-user token. */
 const TOKEN_REJECTED_HEADER = 'x-swiggy-token-rejected';
@@ -128,9 +129,15 @@ export class IntelligenceService {
   async proxy(
     req: FastifyRequest,
     reply: FastifyReply,
-    opts: { timeoutMs: number; swiggyToken?: string | null; label: string; onTokenRejected?: OnTokenRejected },
+    opts: { timeoutMs: number; swiggyToken?: string | null; label: string; prefix: string; onTokenRejected?: OnTokenRejected },
   ) {
-    const target = this.env.AI_SERVICE_URL + req.url;
+    // The route family this proxy serves (e.g. `/api/swiggy`). Anything that could resolve outside it is refused,
+    // so a public proxy route can never reach the rest of the intelligence service with our service key.
+    const target = resolveProxyTarget(this.env.AI_SERVICE_URL, req.url, opts.prefix);
+    if (!target) {
+      this.log.warn(`${opts.label} proxy refused path from ${req.ip}: ${JSON.stringify(req.url.slice(0, 200))}`);
+      return reply.status(400).send({ success: false, error: 'Invalid request path.' });
+    }
     const hasBody = !['GET', 'HEAD'].includes(req.method);
     try {
       const res = await fetchWithTimeout(target, {
