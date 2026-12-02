@@ -384,7 +384,8 @@ export interface MenuSearchHit {
 const MAX_RESTAURANTS = 12;
 const words = (s: string) => new Set(s.toLowerCase().match(/[a-z]+/g) ?? []);
 
-/** One hit per restaurant: the item whose name shares most words with the dish; then rated first, then cheaper. */
+/** One hit per restaurant: the item whose name shares most words with the dish. Closer names first (a menu that has
+ *  "Fattoush" beats one that only shares "Lebanese"), dropping weak matches when better ones exist; then rated, then cheaper. */
 export function bestPerRestaurant(hits: MenuSearchHit[], dish: string): MenuSearchHit[] {
   const want = words(dish);
   const overlap = (h: MenuSearchHit) => [...words(h.name)].filter((w) => want.has(w)).length;
@@ -393,9 +394,14 @@ export function bestPerRestaurant(hits: MenuSearchHit[], dish: string): MenuSear
     const cur = best.get(h.restaurantId);
     if (!cur || overlap(h) > overlap(cur)) best.set(h.restaurantId, h);
   }
-  return [...best.values()]
-    .filter((h) => overlap(h) > 0 || want.size === 0)
-    .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (a.price ?? 1e9) - (b.price ?? 1e9))
+  const all = [...best.values()].filter((h) => overlap(h) > 0 || want.size === 0);
+  // How close a name must be, given the closest one: a two-word dish needs both words ("Lebanese Fattoush" ≠
+  // "Lebanese Hummus"); longer names need half the words of the best match; a one-word match is enough otherwise.
+  const top = Math.max(0, ...all.map(overlap));
+  const floor = top <= 1 ? top : top === 2 ? 2 : Math.ceil(top / 2);
+  return all
+    .filter((h) => overlap(h) >= floor)
+    .sort((a, b) => overlap(b) - overlap(a) || (b.rating ?? 0) - (a.rating ?? 0) || (a.price ?? 1e9) - (b.price ?? 1e9))
     .slice(0, MAX_RESTAURANTS);
 }
 

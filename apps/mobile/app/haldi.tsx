@@ -123,7 +123,11 @@ export default function HaldiScreen() {
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text variant="bodyStrong15">{rec.dish.name}</Text>
                     <Text variant="caption12" tone="ink2">
-                      {[rec.dish.cuisine?.replace(/_/g, ' '), rec.dish.id ? m.answer?.reasons[rec.dish.id]?.text : null].filter(Boolean).join(' · ')}
+                      {/* A searched dish's reason already says what it is ("Light, Middle Eastern"): no catalog cuisine beside it. */}
+                      {(() => {
+                        const reason = rec.dish.id ? m.answer?.reasons[rec.dish.id] : undefined;
+                        return [reason?.kind === 'search' ? null : rec.dish.cuisine?.replace(/_/g, ' '), reason?.text].filter(Boolean).join(' · ');
+                      })()}
                     </Text>
                   </View>
                   <Text variant="button13" tone="accText">Order</Text>
