@@ -1,7 +1,7 @@
 // Shared pieces for the two ads: a layout that fits 9:16 and 4:5, a soundtrack that takes its timing as data, the
 // scene timeline, and designed elements (chat bubble, chips, memory cards, end card).
 import React from 'react';
-import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BEAT, FPS, color, fonts } from '../brand';
 import { useEnter } from '../components';
 
@@ -166,5 +166,43 @@ export const EndCard: React.FC<{ lines: React.ReactNode; tag: string }> = ({ lin
         fontFamily: fonts.body, fontWeight: 600, fontSize: L.tall ? 42 : 36, transform: `translateY(${interpolate(cta, [0, 1], [60, 0])}px)`, opacity: cta,
       }}>{tag}</div>
     </AbsoluteFill>
+  );
+};
+
+/** A real-life clip filling the frame, with a slow push-in and a soft dark fade at the bottom for captions. */
+export const FullBleed: React.FC<{ src: string; startAt?: number; rate?: number; focus?: string; zoom?: [number, number]; shade?: number; topShade?: number }> = ({
+  src, startAt = 0, rate = 1, focus = 'center', zoom = [1.04, 1.12], shade = 0.55, topShade = 0.25,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const z = interpolate(frame, [0, durationInFrames], zoom);
+  return (
+    <AbsoluteFill style={{ overflow: 'hidden', background: '#000' }}>
+      <OffthreadVideo src={staticFile(src)} muted startFrom={Math.round(startAt * fps)} playbackRate={rate}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: focus, transform: `scale(${z})` }} />
+      <div style={{ position: 'absolute', inset: 0, background: `linear-gradient(to bottom, rgba(0,0,0,${topShade}), rgba(0,0,0,0) 45%, rgba(0,0,0,0) 50%, rgba(0,0,0,${shade}))` }} />
+    </AbsoluteFill>
+  );
+};
+
+/** White caption on footage, words rising in. */
+export const Caption: React.FC<{ eyebrow?: string; lines: React.ReactNode[]; delay?: number; bottom?: number }> = ({ eyebrow, lines, delay = 0, bottom }) => {
+  const L = useLayout();
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  return (
+    <div style={{ position: 'absolute', left: 70, right: 70, bottom: bottom ?? (L.tall ? 260 : 110) }}>
+      {eyebrow ? <div style={{ fontFamily: fonts.mono, fontWeight: 500, fontSize: L.tall ? 30 : 26, letterSpacing: 6, color: color.haldi, marginBottom: 18,
+        opacity: interpolate(frame - delay, [0, 8], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) }}>{eyebrow}</div> : null}
+      {lines.map((line, i) => {
+        const s = spring({ frame: frame - delay - 4 - i * 8, fps, config: { damping: 14, mass: 0.6 } });
+        return (
+          <div key={i} style={{
+            fontFamily: fonts.display, fontWeight: 800, fontSize: L.tall ? 96 : 76, lineHeight: 1.04, letterSpacing: -3, color: '#fff',
+            textShadow: '0 6px 30px rgba(0,0,0,0.35)', opacity: s, transform: `translateY(${interpolate(s, [0, 1], [50, 0])}px)`,
+          }}>{line}</div>
+        );
+      })}
+    </div>
   );
 };

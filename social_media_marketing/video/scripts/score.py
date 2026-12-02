@@ -107,6 +107,9 @@ ARRANGEMENTS = {
     "agent": {"energy": {"Hook": "build", "Answer": "groove", "KnowsYou": "groove", "Unsure": "full", "Order": "full",
                          "Voice": "break", "Household": "full", "End": "end"},
               "prog": {"build": BRIGHT, "groove": BRIGHT, "full": BRIGHT, "break": BRIGHT, "drop": BRIGHT, "end": BRIGHT}},
+    "flat": {"energy": {"Sunday": "sparse", "Chat": "build", "Monday": "break", "Download": "drop", "Diets": "groove",
+                        "Week": "groove", "Cook": "full", "Groceries": "full", "Friday": "full", "End": "end"},
+             "prog": {"sparse": LIFT, "build": LIFT, "break": MINOR, "drop": BRIGHT, "groove": BRIGHT, "full": BRIGHT, "end": BRIGHT}},
 }
 
 

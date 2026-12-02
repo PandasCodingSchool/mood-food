@@ -25,4 +25,16 @@ ffmpeg -nostdin -loglevel error -y -i "$src/07-order-loop.mp4" -loop 1 -t 3 -i "
   [0:v]trim=79.6:81.2,setpts=PTS-STARTPTS,fps=30,scale=1206:2622,setsar=1[b];
   [1:v]fps=30,scale=1206:2622,setsar=1,format=yuv420p[c];
   [a][b][c]concat=n=3:v=1[v]" -map "[v]" "${enc[@]}" "$out/order-loop.mp4"
-echo "ad clips ready in $out"
+
+# Ad 3 ("The Flat"): Pexels stock (free licence, no attribution needed; never shown as endorsing the product), from
+# marketing-footage/2026-12-02/stock/<pexels id>.mp4.
+stock() { # name pexels-id start seconds
+  ffmpeg -nostdin -loglevel error -y -ss "$3" -t "$4" -i "$src/stock/$2.mp4" -vf "fps=30,scale=-2:1080" "${enc[@]}" "$out/stock-$1.mp4"
+}
+stock sofa-laugh   5801684 8.5  6     # friends laughing on a sofa
+stock cook-looks   7351818 12.5 6     # the cook at the stove, looks up
+stock cook-stir    7351818 0    9     # the cook at work
+stock phone-smile  4326423 0    5.8   # smiling at his phone
+stock roti         5614323 0    6     # rolling rotis
+stock dinner       8811044 2    9     # friends at an Indian dinner
+echo "stock clips ready in $out"

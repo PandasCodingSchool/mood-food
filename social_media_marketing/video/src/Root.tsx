@@ -3,6 +3,7 @@ import { Composition } from 'remotion';
 import { FPS } from './brand';
 import { AGENT_FRAMES, AgentAd } from './ads/AgentAd';
 import { BRIDGE_FRAMES, BridgeAd } from './ads/BridgeAd';
+import { FLAT_FRAMES, FlatAd } from './ads/FlatAd';
 import { REEL_FRAMES, Reel, type ReelProps } from './Reel';
 
 const original: ReelProps = {
@@ -22,5 +23,7 @@ export const Root: React.FC = () => (
     <Composition id="BridgeAd-4x5" component={BridgeAd} durationInFrames={BRIDGE_FRAMES} fps={FPS} width={1080} height={1350} />
     <Composition id="AgentAd-9x16" component={AgentAd} durationInFrames={AGENT_FRAMES} fps={FPS} width={1080} height={1920} />
     <Composition id="AgentAd-4x5" component={AgentAd} durationInFrames={AGENT_FRAMES} fps={FPS} width={1080} height={1350} />
+    <Composition id="FlatAd-9x16" component={FlatAd} durationInFrames={FLAT_FRAMES} fps={FPS} width={1080} height={1920} />
+    <Composition id="FlatAd-4x5" component={FlatAd} durationInFrames={FLAT_FRAMES} fps={FPS} width={1080} height={1350} />
   </>
 );

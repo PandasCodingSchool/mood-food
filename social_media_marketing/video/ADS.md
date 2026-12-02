@@ -38,6 +38,25 @@ The product in action: Haldi turns a feeling into a cart.
 | 7 | Household | Haldi plans the household week in KitchenCircle (real) | The same Haldi plans the week for your whole home. |
 | 8 | End | "Haldi. Your own food agent." | Haldi. Your own food agent, in MoodFood. |
 
+## Ad 3 — "The Flat" (40 s)
+
+For young professionals sharing a flat with friends and an in-house cook. Real-life scenes are Pexels stock (free
+licence, no attribution required); the licence forbids implying the people endorse a product, so they carry no names
+or quotes and no app screens appear on their phones. The app itself is real footage.
+
+| # | Scene | Picture | Voice |
+|---|---|---|---|
+| 1 | Sunday | Flatmates laughing on a sofa (stock 5801684) | Sunday night. Four flatmates. Zero plan for the week. |
+| 2 | Chat | "Flat 4B" group chat fills up over the blurred scene | Everyone wants something different. |
+| 3 | Monday | The cook at the stove (stock 7351818): "Aaj kya banana hai?" | Monday, eight a.m. Didi asks: aaj kya banana hai? |
+| 4 | Download | Smiling at his phone (stock 4326423) → KitchenCircle mark | So one of you gets KitchenCircle. |
+| 5 | Diets | Four flatmates' diets as rows of tags | Everyone's diet goes in once. |
+| 6 | Week | Auto-fill (real) | And the whole week plans itself. |
+| 7 | Cook | The cook at work, cook view in Hindi → Tamil (real) | Didi reads it in her own language. |
+| 8 | Groceries | Rotis behind the grocery list and live cart (real) | Groceries, priced live, straight to the cart. |
+| 9 | Friday | Friends at dinner (stock 8811044) + "eating out Friday" to Haldi | Eating out on Friday? Just tell Haldi. |
+| 10 | End | KitchenCircle, "inside the MoodFood app" | KitchenCircle. Your flat's kitchen, sorted. |
+
 Scene lengths (in beats) live in `src/ads/plan.json`; the compositions and the music both read it, so every cut
 and every musical hit line up. The voice is a designed mic (the simulator has no microphone to film).
 
@@ -54,8 +73,8 @@ Memory cards are illustrative, not anyone's real memory.
 ## Build
 
 ```bash
-npm run assets:ads                                     # clips into public/footage
-npm run voiceover:bridge && npm run voiceover:agent   # ElevenLabs (key in .env)
-npm run score:bridge && npm run score:agent           # music, from src/ads/plan.json
-npm run render:ads                                     # out/<ad>-<ratio>-master.mp4, mastered to -14 LUFS
+npm run assets:ads                                     # app + stock clips into public/footage
+npm run voiceover:bridge && npm run voiceover:agent && npm run voiceover:flat   # ElevenLabs (key in .env)
+npm run score:bridge && npm run score:agent && npm run score:flat   # music, from src/ads/plan.json
+npm run render:ads && npm run render:flat              # out/<ad>-<ratio>-master.mp4, mastered to -14 LUFS
 ```

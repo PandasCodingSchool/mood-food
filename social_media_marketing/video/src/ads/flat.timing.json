@@ -1,0 +1,52 @@
+[
+  {
+    "scene": "Sunday",
+    "file": "audio/flat-00.mp3",
+    "seconds": 3.474
+  },
+  {
+    "scene": "Chat",
+    "file": "audio/flat-01.mp3",
+    "seconds": 2.586
+  },
+  {
+    "scene": "Monday",
+    "file": "audio/flat-02.mp3",
+    "seconds": 4.023
+  },
+  {
+    "scene": "Download",
+    "file": "audio/flat-03.mp3",
+    "seconds": 1.62
+  },
+  {
+    "scene": "Diets",
+    "file": "audio/flat-04.mp3",
+    "seconds": 1.698
+  },
+  {
+    "scene": "Week",
+    "file": "audio/flat-05.mp3",
+    "seconds": 1.62
+  },
+  {
+    "scene": "Cook",
+    "file": "audio/flat-06.mp3",
+    "seconds": 2.56
+  },
+  {
+    "scene": "Groceries",
+    "file": "audio/flat-07.mp3",
+    "seconds": 2.769
+  },
+  {
+    "scene": "Friday",
+    "file": "audio/flat-08.mp3",
+    "seconds": 2.717
+  },
+  {
+    "scene": "End",
+    "file": "audio/flat-09.mp3",
+    "seconds": 2.508
+  }
+]
