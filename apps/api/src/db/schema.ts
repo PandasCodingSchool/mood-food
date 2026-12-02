@@ -762,6 +762,31 @@ export const waitlist = pgTable(
   (t) => [index('idx_waitlist_created').on(t.createdAt)],
 );
 
+/**
+ * Product feature flags (FlagsService). On when enabled and the user is allow-listed or inside the rollout
+ * percentage (stable per user). FLAGS_KILL forces any flag off. client_visible flags are readable by the app.
+ */
+export const featureFlags = pgTable('feature_flags', {
+  key: varchar('key', { length: 100 }).primaryKey(),
+  description: text('description').notNull().default(''),
+  enabled: boolean('enabled').notNull().default(false),
+  rolloutPercent: integer('rollout_percent').notNull().default(0),
+  allowUserIds: jsonb('allow_user_ids').$type<string[]>().notNull().default([]),
+  clientVisible: boolean('client_visible').notNull().default(false),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * What a user has agreed the app may remember, per scope (food-memory PRD §9). No row = not asked yet.
+ * Scopes: orders, home_meals, mood, share_tastes_household.
+ */
+export const userConsents = pgTable('user_consents', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  scope: varchar('scope', { length: 50 }).notNull(),
+  granted: boolean('granted').notNull(),
+  updatedAt: updatedAt(),
+}, (t) => [primaryKey({ columns: [t.userId, t.scope] })]);
+
 export const analyticsEvents = pgTable(
   'analytics_events',
   {

@@ -9,6 +9,7 @@ import { space } from '@moodfood/tokens';
 import { Button, IconButton, ListRow, ProgressBar, Screen, Surface, Text, useTheme } from '@moodfood/ui';
 import { AppTabBar } from '../src/components/v2';
 import { fetchCurrentUser, logout, type AuthUser } from '../src/services/auth';
+import { useFlag } from '../src/hooks/useFlags';
 import { fetchBrain } from '../src/services/brain';
 import { fetchHistory } from '../src/services/history';
 import { fetchNotifications } from '../src/services/notifications';
@@ -27,6 +28,9 @@ export default function ProfileScreen() {
   const [questsDone, setQuestsDone] = useState(0);
   const [unread, setUnread] = useState(0);
   const [houseName, setHouseName] = useState<string | null>(null);
+  const foodMemory = useFlag('memory_facts');
+  const haldi = useFlag('haldi_personal');
+  const yourFood = useFlag('your_food');
 
   useFocusEffect(
     useCallback(() => {
@@ -100,7 +104,7 @@ export default function ProfileScreen() {
                 </View>
                 {moodMap.map((m) => (
                   <View key={m.archetype} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <Text variant="caption13" numberOfLines={1} style={{ width: 110 }}>{m.archetype}</Text>
+                    <Text variant="caption13" numberOfLines={1} style={{ width: 110 }}>{m.archetype.charAt(0).toUpperCase() + m.archetype.slice(1).replace(/_/g, ' ')}</Text>
                     <ProgressBar value={m.weight / maxW} height={8} style={{ flex: 1 }} />
                   </View>
                 ))}
@@ -115,6 +119,9 @@ export default function ProfileScreen() {
         <Surface style={{ marginHorizontal: space.gutter, marginTop: 12, paddingHorizontal: 6, paddingVertical: 4 }}>
           <ListRow icon="military_tech" title="Quests & badges" meta={`${questsDone} done`} onPress={() => router.push('/quests')} />
           <ListRow icon="auto_awesome" title="Your food house" meta={houseName ?? 'Getting to know you'} onPress={() => router.push('/house')} />
+          {haldi ? <ListRow icon="auto_awesome" title="Ask Haldi" meta="Your food agent" onPress={() => router.push('/haldi')} /> : null}
+          {yourFood ? <ListRow icon="insights" title="Your Food" meta="How you eat, month by month" onPress={() => router.push('/your-food')} /> : null}
+          {foodMemory ? <ListRow icon="favorite" title="Your food memory" meta="What we remember" onPress={() => router.push('/food-memory')} /> : null}
           <ListRow icon="receipt_long" title="Order history" meta={orders != null ? String(orders) : undefined} onPress={() => router.push({ pathname: '/history', params: { tab: 'ordered' } })} />
           <ListRow icon="bookmark" title="Saved dishes" meta={saved != null ? String(saved) : undefined} onPress={() => router.push({ pathname: '/history', params: { tab: 'saved' } })} />
           <ListRow icon="notifications" title="Notifications" meta={unread ? `${unread} new` : 'All read'} onPress={() => router.push('/notifications')} />

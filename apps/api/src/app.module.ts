@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AuthGuard } from './auth/auth.guard.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BrainModule } from './brain/brain.module.js';
@@ -17,6 +17,12 @@ import { GamesModule } from './games/games.module.js';
 import { SignalsModule } from './signals/signals.module.js';
 import { SocialModule } from './social/social.module.js';
 import { SwiggyModule } from './swiggy/swiggy.module.js';
+import { RequestContextInterceptor } from './common/request-context.js';
+import { FlagsModule } from './flags/flags.controller.js';
+import { MemoryModule } from './memory/memory.controller.js';
+import { HaldiModule } from './haldi/haldi.controller.js';
+import { YourFoodModule } from './your-food/your-food.controller.js';
+import { NudgesModule } from './nudges/nudges.controller.js';
 
 @Module({
   imports: [
@@ -34,12 +40,18 @@ import { SwiggyModule } from './swiggy/swiggy.module.js';
     SocialModule,
     DiyModule,
     MiscModule,
+    FlagsModule,
+    MemoryModule,
+    HaldiModule,
+    YourFoodModule,
+    NudgesModule,
   ],
   providers: [
     // Order matters: rate-limit before auth so floods never reach the session lookup.
     { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: HttpErrorFilter },
+    { provide: APP_INTERCEPTOR, useClass: RequestContextInterceptor },
   ],
 })
 export class AppModule {}

@@ -87,6 +87,25 @@ def traits(food: dict, groceries: dict) -> dict[str, float]:
     }
 
 
+def home_meals_as_orders(user_id: str) -> list[dict]:
+    """PRD §12: with cross_mode_memory on (and the home_meals consent, memory not paused), confirmed home-cooked meals
+    count as evidence too — Dal Chawal Gang should know about dal chawal made at home. Shaped like orders (no price,
+    no restaurant), so the facts treat them as meals."""
+    from app.memory import cross_mode, episodes
+
+    if not cross_mode.enabled() or not cross_mode._usable(user_id, "home_meals"):
+        return []
+    out = []
+    for e in episodes.build(user_id)["episodes"]:
+        at_home = e["source"] == "home" or (e["source"] == "logged" and e.get("where") == "home")
+        if at_home and e["status"] == "confirmed":
+            out.append({"order_id": e["id"], "source": "home", "ordered_at": f"{e['day']}T20:00:00+05:30", "meal_slot": "dinner",
+                        "weekday": e["weekday"], "restaurant": None, "total": None, "occasion": None,
+                        "items": [{"name": d["name"], "dish_id": d.get("dish_id"), "profile": {"cuisine": d.get("cuisine"), "protein": d.get("protein")}}
+                                  for d in e["dishes"]]})
+    return out
+
+
 def membership(scores: dict[str, float]) -> dict[str, float]:
     m = max(scores.values())
     exp = {h: math.exp((s - m) / TAU) for h, s in scores.items()}
@@ -138,7 +157,7 @@ async def recompute(user_id: str, use_jev: bool = True, now: Optional[datetime] 
     reuse it and make no JEV call. ``refresh`` forces a new judgement.
     """
     now = now or datetime.now(IST)
-    orders = brain_orders.load(user_id)
+    orders = brain_orders.load(user_id) + home_meals_as_orders(user_id)
     food = brain_facts.compute(orders, now)
     groceries = grocery_facts.compute(list((store.get_usage(user_id, "grocery_orders", {}) or {}).values()),
                                       store.get_usage(user_id, "grocery_go_to", []) or [], now)

@@ -11,7 +11,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Defs, Ellipse, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ambient, gradientPoints, type Gradient } from '@moodfood/tokens';
 import { useTheme } from './theme';
 
@@ -93,32 +93,6 @@ function RainDrop({ i, color, travel, still }: { i: number; color: string; trave
   );
 }
 
-function Fog({ top, dark, period, still }: { top: number; dark: boolean; period: number; still: boolean }) {
-  const { width } = useWindowDimensions();
-  const p = useSharedValue(0);
-  useEffect(() => {
-    if (still) return;
-    p.value = withRepeat(withTiming(1, { duration: period, easing: inOut }), -1, true);
-  }, [p, period, still]);
-  const w = width * 1.6;
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: w * (-0.25 + 0.45 * p.value) }] }));
-  const id = useId().replace(/:/g, '');
-  const c = dark ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.55)';
-  return (
-    <Animated.View style={[{ position: 'absolute', top, left: -width * 0.3, width: w, height: 200 }, style]}>
-      <Svg width={w} height={200}>
-        <Defs>
-          <RadialGradient id={id} cx="50%" cy="50%" rx="50%" ry="50%">
-            <Stop offset="0" stopColor={c} />
-            <Stop offset="0.7" stopColor={c} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Ellipse cx={w / 2} cy={100} rx={w / 2} ry={100} fill={`url(#${id})`} />
-      </Svg>
-    </Animated.View>
-  );
-}
-
 function SunGlow({ still }: { still: boolean }) {
   const p = useSharedValue(0);
   useEffect(() => {
@@ -157,7 +131,8 @@ function Lightning() {
 
 /**
  * The living backdrop: time-of-day gradient, two drifting colour orbs, and a
- * weather layer. Animations stop when the OS "reduce motion" setting is on.
+ * weather layer (sun glow, rain, lightning; cloudy days have no layer: white fog
+ * washed out the light text over it). Animations stop when the OS "reduce motion" setting is on.
  */
 export function AmbientBackground({ animate = true }: { animate?: boolean }) {
   const { backdrop, weather, dark } = useTheme();
@@ -174,12 +149,6 @@ export function AmbientBackground({ animate = true }: { animate?: boolean }) {
       <Orb color={backdrop.orbs[1]} opacity={backdrop.orbOpacity} pos={{ bottom: -140, left: -220 }} period={ambient.orbDrift[1]} still={still} />
       {backdrop.overlay ? <GradientFill gradient={backdrop.overlay} /> : null}
       {weather === 'sunny' ? <SunGlow still={still} /> : null}
-      {weather === 'cloudy' ? (
-        <>
-          <Fog top={140} dark={dark} period={ambient.fog[0]} still={still} />
-          <Fog top={470} dark={dark} period={ambient.fog[1]} still={still} />
-        </>
-      ) : null}
       {weather === 'rainy' || weather === 'stormy'
         ? drops.map((i) => <RainDrop key={i} i={i} color={rainColor} travel={height + 76} still={still} />)
         : null}

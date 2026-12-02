@@ -4,7 +4,8 @@ import { CurrentUser, Public } from '../auth/auth.guard.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import type { Env } from '../config/env.js';
 import { ENV } from '../core/tokens.js';
-import { KitchenCircleEnabledGuard } from './feature.guard.js';
+import { FlagsService } from '../flags/flags.service.js';
+import { KitchenCircleEnabledGuard, kitchenCircleOn } from './feature.guard.js';
 import { HouseholdService } from './household.service.js';
 
 const id = z.uuid();
@@ -16,15 +17,15 @@ const updateBody = z.object({
   designatedCookUserId: z.uuid().nullable().optional(),
 }).refine((b) => Object.keys(b).length > 0, 'No changes supplied');
 
-/** Unguarded on purpose: the app asks whether to show KitchenCircle at all. */
+/** Unguarded on purpose: the app asks whether to show KitchenCircle at all (for the signed-in person, when there is one). */
 @Controller('kitchen-circle')
 export class KitchenCircleStatusController {
-  constructor(@Inject(ENV) private readonly env: Env) {}
+  constructor(@Inject(ENV) private readonly env: Env, private readonly flags: FlagsService) {}
 
   @Public()
   @Get('status')
-  status() {
-    return { success: true, enabled: this.env.KITCHEN_CIRCLE_ENABLED };
+  async status(@CurrentUser() user?: AuthUser) {
+    return { success: true, enabled: await kitchenCircleOn(this.env, this.flags, user?.id ?? null) };
   }
 }
 

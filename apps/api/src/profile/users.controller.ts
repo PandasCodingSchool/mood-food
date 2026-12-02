@@ -8,8 +8,10 @@ import { OtpService } from '../auth/otp.service.js';
 import { SessionsService } from '../auth/sessions.service.js';
 import { fail, isUniqueViolation } from '../common/http.js';
 import { DB, type Database } from '../core/tokens.js';
+import { AnalyticsService } from '../misc/analytics.service.js';
 import { users } from '../db/schema.js';
 import { SwiggyTokensService } from '../swiggy/swiggy-tokens.service.js';
+import { UserPurgeService } from './user-purge.service.js';
 
 const updateBody = z
   .object({
@@ -38,6 +40,8 @@ export class UsersController {
     private readonly sessions: SessionsService,
     private readonly auth: AuthService,
     private readonly otp: OtpService,
+    private readonly purge: UserPurgeService,
+    private readonly analytics: AnalyticsService,
   ) {}
 
   private async me(userId: string) {
@@ -115,6 +119,9 @@ export class UsersController {
     await this.sessions.revokeAll(user.id);
     await this.swiggy.unlink(user.id);
     await this.db.delete(users).where(eq(users.id, user.id));
+    // After the delete: the user's signals are gone, so their learned state can't be replayed back.
+    await this.purge.purge(user.id);
+    await this.analytics.track('account_deleted', null); // a count only: the user is gone
     req.log.info({ userId: user.id }, 'account deleted');
     return { success: true };
   }

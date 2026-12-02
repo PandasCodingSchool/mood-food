@@ -6,14 +6,15 @@ import { space } from '@moodfood/tokens';
 import { Chip, FilterChip, Icon, Screen, SegmentedControl, Surface, Text, useTheme } from '@moodfood/ui';
 import { ErrorBlock, TopBar } from '../../src/components/v2';
 import {
-  addGroceryLine, createGroceryList, discardGroceryList, finalizeGroceryList, getGroceryList, getKitchenCirclePantry, KitchenCircleError, listGroceryLists, RECIPE_UNITS,
+  addGroceryLine, createGroceryList, discardGroceryList, finalizeGroceryList, getGroceryList, getKitchenCirclePantry, getPantrySuggestions, KitchenCircleError, listGroceryLists, RECIPE_UNITS,
   setKitchenCirclePantryItem, updateGroceryLine, updateGroceryList, type GroceryLine, type GroceryList, type Pantry,
 } from '../../src/features/kitchen-circle/api';
+import { groceryAmount } from '../../src/features/kitchen-circle/amounts';
 import { KcButton as Button, KcLoader } from '../../src/features/kitchen-circle/components';
 
 const kindLabel: Record<GroceryLine['kind'], string> = { recipe: 'Recipe', pantry: 'Pantry', optional: 'Optional', manual: 'Added' };
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
-const amount = (line: GroceryLine) => line.quantity == null ? 'as needed' : `${line.quantity} ${line.unit === 'piece' && line.quantity !== 1 ? 'pieces' : line.unit ?? ''}`.trim();
+const amount = (line: GroceryLine) => groceryAmount(line.quantity, line.unit);
 
 /** Groups lines into the shopping sections the household acts on. */
 function sections(list: GroceryList) {
@@ -48,6 +49,8 @@ export default function KitchenCircleGroceriesScreen() {
   const [newItem, setNewItem] = useState('');
   const [pantry, setPantry] = useState<Pantry | null>(null);
   const [pantryItem, setPantryItem] = useState('');
+  /** X3: what they said they have in MoodFood's Pantry mode game (cross_mode_memory), not yet in the pantry. */
+  const [fromGames, setFromGames] = useState<string[]>([]);
 
   const show = (next: GroceryList) => { setList(next); setBudget(next.snapshot.budgetPaise == null ? '' : String(next.snapshot.budgetPaise / 100)); };
 
@@ -59,6 +62,7 @@ export default function KitchenCircleGroceriesScreen() {
       // A single-day view only reuses a list that covers that day.
       const current = lists.find((item) => item.status !== 'discarded' && (!date || item.days.includes(date)));
       if (current) show(await getGroceryList(current.id)); else setList(null);
+      setFromGames(await getPantrySuggestions(householdId));
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not load the grocery list'); }
     finally { setLoading(false); }
   }, [householdId, planId, date]);
@@ -122,6 +126,14 @@ export default function KitchenCircleGroceriesScreen() {
   const changePantry = (name: string, inPantry: boolean) => run(async () => {
     setPantry(await setKitchenCirclePantryItem(householdId, name, inPantry));
     if (inPantry) setPantryItem('');
+  }, 'Could not update the pantry');
+  const markFromGames = (names: string[]) => run(async () => {
+    let next: Pantry | null = null;
+    for (const name of names) next = await setKitchenCirclePantryItem(householdId, name, true);
+    if (pantry && next) setPantry(next);
+    setFromGames((items) => items.filter((i) => !names.includes(i)));
+    if (list) show(await getGroceryList(list.snapshot.id));
+    setNotice(`Marked ${names.length === 1 ? names[0] : `${names.length} items`} as in the pantry`);
   }, 'Could not update the pantry');
 
   const draft = list?.snapshot.status === 'draft';
@@ -226,6 +238,15 @@ export default function KitchenCircleGroceriesScreen() {
             <Button label="Discard and start over" variant="glass" block loading={busy} onPress={() => void run(async () => { await discardGroceryList(list.snapshot.id); setList(null); setConflict(null); }, 'Could not discard')} />
           </View> : list.snapshot.status === 'finalized' ? <Text variant="caption13" tone="ink2">Finalized lists can’t change, so a later plan edit never alters what was bought.</Text> : null}
         </>}
+
+        {fromGames.length && editable ? <Surface radius={18} style={{ padding: 14, gap: 10 }}>
+          <Text variant="bodyStrong14">You said you have these</Text>
+          <Text variant="caption12" tone="ink2">From your Pantry mode game in MoodFood. Mark them as in the pantry so the list skips them?</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {fromGames.map((item) => <Button key={item} label={item} size="sm" variant="glass" iconLeft="add" onPress={() => void markFromGames([item])} />)}
+          </View>
+          {fromGames.length > 1 ? <Button label="Mark all" size="sm" loading={busy} onPress={() => void markFromGames(fromGames)} style={{ alignSelf: 'flex-start' }} /> : null}
+        </Surface> : null}
 
         <Pressable onPress={() => void togglePantry()} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 }}>
           <Icon name="kitchen" size={18} tone="accText" /><Text variant="button13" tone="accText">{pantry ? 'Hide pantry staples' : 'Pantry staples'}</Text>

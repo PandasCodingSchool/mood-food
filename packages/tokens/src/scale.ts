@@ -67,7 +67,6 @@ export const duration = {
 /** Ambient loop timings (ms). */
 export const ambient = {
   orbDrift: [14000, 18000],
-  fog: [16000, 22000],
   sunPulse: 7000,
   lightning: 7000,
   orbPulse: 3000,

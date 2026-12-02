@@ -2,8 +2,8 @@
 
 > This is the single implementation ledger for KitchenCircle. Update it whenever a phase begins, a meaningful deliverable lands, testing runs, scope changes, or a blocker is discovered.
 >
-> **Last updated:** 2026-11-18
-> **Current milestone:** Phases 0–6, 8 and 9 complete; Phase 7 code complete. Pending: Phase 7 live Instamart verification (needs the owner's Swiggy link), voice through a real phone microphone.
+> **Last updated:** 2026-11-25
+> **Current milestone:** Phases 0–6, 8 and 9 complete; Phase 7 code complete. Pending: Phase 7 live cart write and owner-confirmed order (live read-only matching verified 2026-11-25), voice through a real phone microphone.
 
 ## Status key
 
@@ -26,7 +26,7 @@
 | 4 | Grocery requirements, dedupe, pantry, and cart snapshots | Complete | 100% |
 | 5 | Household auto-fill and planning intelligence | Complete | 100% |
 | 6 | Shared chat and typed planner actions | Complete | 100% |
-| 7 | Instamart matching, pack optimization, owner checkout | Code complete — live verification pending | 90% |
+| 7 | Instamart matching, pack optimization, owner checkout | Live read-only verified — cart write and order pending | 95% |
 | 8 | Cook experience, translations, notifications, post-meal feedback | Code complete — visual check pending | 95% |
 | 9 | Streamlit Planner Lab, observability, standalone readiness | Complete | 100% |
 
@@ -486,7 +486,7 @@ Map grocery requirements to real local products and pack combinations. The owner
 | Step | Gate | State |
 | --- | --- | --- |
 | 1. Fixture catalogue + optimizer tests | always | Done and verified |
-| 2. Read-only product matching / cart preview | `KITCHEN_CIRCLE_LIVE_GROCERY_ENABLED` + owner linked + address set; otherwise sample catalogue (labelled “Sample prices”) | Code done; **live not exercised** |
+| 2. Read-only product matching / cart preview | `KITCHEN_CIRCLE_LIVE_GROCERY_ENABLED` + owner linked + address set; otherwise sample catalogue (labelled “Sample prices”) | Done; **verified live 2026-11-25** |
 | 3. Live cart writes | `…_LIVE_WRITES_ENABLED` (and LIVE_GROCERY), owner only, live preview of a **finalized** list | Code done; **not exercised** |
 | 4. Explicit owner checkout | Same gates + `confirm: true` + `expectedTotal` must match the written cart (±₹0.50), else 409 “refresh and confirm again” | Code done; **not exercised** |
 
@@ -505,7 +505,8 @@ Both flags default to `false` (`apps/api/src/config/env.ts`, `.env.example`).
 - [x] Pack-size optimization over real combinations (the plan's example: 1.65 kg chicken with only 300 g packs → 6 × 300 g = 1.8 kg, 150 g extra).
 - [x] Owner-only live cart/checkout behind flags, with explicit confirmation and a total check.
 - [x] Mobile `kitchen-circle/cart` (from “Build Instamart cart” on the grocery list): Buy now / Whole list scope, a provider badge (Sample prices / Instamart live), estimated total, a “Needs a look” section, per-item packs/cost/need, expandable explanation and alternatives, approximate-size notes, warnings (₹1000 cap, sample data), the owner's address picker, “Send to my Instamart cart”, and a confirm panel (total, address, Pay on delivery / Swiggy Money, an “I've checked…” checkbox) before “Place order”. Members see review-only text.
-- [ ] **Live verification** with a linked owner account: read-only matching, then a cart write, then an owner-confirmed order (exit criterion).
+- [x] Live read-only matching with a linked owner account (2026-11-25).
+- [ ] **Live verification**, remainder: a supervised cart write, then an owner-confirmed order (exit criterion).
 
 ### Progress log
 
@@ -513,6 +514,7 @@ Both flags default to `false` (`apps/api/src/config/env.ts`, `.env.example`).
 | --- | --- |
 | 2026-10-27 | Checked Instamart tool contracts in the Swiggy Builders docs (`search_products`, `update_cart`, `checkout`, `get_addresses`). Built the pack parser/optimizer, provider boundary, cart builder and routes (9 tests, Instamart MCP mocked); API flags, tables, cart service/controller, and E2E; mobile cart screen. |
 | 2026-10-27 | Web check fixes: curry leaves (sprigs vs bunches) couldn't be compared, so a sprig↔bunch/mass conversion was added; scaled count needs read “4.67 pieces”, so they now round up to whole items with extra measured against that. |
+| 2026-11-25 | Live read-only run in the iOS simulator with the owner's linked Swiggy account (`LIVE_GROCERY` on, `LIVE_WRITES` off): `get_addresses` listed the account's 6 addresses; a “Buy now” preview for a 5-day plan matched 18 of 19 items against live Instamart (provider `instamart`, ₹1,539 estimate, cashew left for a manual pick), with live pack explanations and alternatives (e.g. chicken 1.5 kg → 2 × “450 g x 2” = 1.8 kg, Licious and boneless alternatives priced). The ₹1000-cap warning showed. No cart write or order was attempted. |
 
 ### Exit-criteria tests
 
@@ -533,7 +535,8 @@ Both flags default to `false` (`apps/api/src/config/env.ts`, `.env.example`).
 - `E2E_REQUIRE_INTELLIGENCE=1 … pnpm --filter @moodfood/api test:e2e` — passed (31/31), flags off, test intelligence on :8011 with Swiggy/OpenAI/JEV keys blanked.
 - Expo web check (sample catalogue): built a list and then a cart for the preview household — 11 of 11 items matched, ₹650 estimate, approximate sizes flagged, owner sees “Sending carts to Instamart is switched off for now. Nothing has been ordered.” No console errors.
 - GitNexus `detect-changes --scope all` — risk low, 0 affected processes.
-- **Not verified:** any call to the live Instamart MCP (search, address list, cart write, checkout). That needs the flags on, a linked owner account, and, for checkout, a real order.
+- 2026-11-25 live read-only (iOS simulator, owner's linked account): address list and product search/pack matching work against live Instamart — 18/19 matched, ₹1,539 Buy-now estimate.
+- **Not verified:** live cart write and checkout. Those need `KITCHEN_CIRCLE_LIVE_WRITES_ENABLED` and, for checkout, a real order.
 
 ### Notes / decisions
 
@@ -545,7 +548,8 @@ Both flags default to `false` (`apps/api/src/config/env.ts`, `.env.example`).
 
 ### Blockers / decisions needed
 
-- Live verification needs the owner's go-ahead: turn on `KITCHEN_CIRCLE_LIVE_GROCERY_ENABLED` with a linked Swiggy account (read-only), then `KITCHEN_CIRCLE_LIVE_WRITES_ENABLED` for a supervised cart write and an owner-confirmed order.
+- Remaining live verification needs the owner's go-ahead: `KITCHEN_CIRCLE_LIVE_WRITES_ENABLED` for a supervised cart write, then an owner-confirmed order (the Buy-now cart is over the ₹1000 cap, so a smaller order is needed).
+- Fixed after the 2026-11-25 run: multi-pack labels read “2 packs of 450 g × 2” (cart screen and explanations, `packs_text`); the grocery list shows spoon amounts in tsp/tbsp and whole grams (`amounts.ts`, shared with the cook view); chat submit sends the field’s current text, so fast typing no longer drops the last characters.
 
 ---
 

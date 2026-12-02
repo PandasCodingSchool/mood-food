@@ -312,7 +312,7 @@ function Gallery({ useLive, setUseLive, ctx, temperature, setPinned }: {
         <SectionHeader title="Tiles & rows" />
         <View style={{ paddingHorizontal: space.gutter, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {[
-            ['swipe', 40, 'Swipe Vibe', 'Six dishes. Swipe on instinct.'],
+            ['swipe', 40, 'Snack Match', 'Six dishes. Swipe on instinct.'],
             ['casino', 350, 'Meal Roulette', 'Spin a wheel of mood-matched picks.'],
           ].map(([icon, hue, t, d]) => (
             <Surface key={t as string} radius={24} padding={16} style={{ flexBasis: '47%', flexGrow: 1, minHeight: 156, gap: 8 }}>

@@ -21,7 +21,7 @@ from typing import Any, Callable, Optional
 from app.config import settings
 from app.lab import trace
 from app.llm import LLMUnavailable, _create, async_openai, sampling_kwargs
-from app.observability import timed_call
+from app.observability import add_usage, timed_call
 
 from .chat_schemas import (
     ChatRecipe, Clarification, ClarificationOption, InterpretRequest, InterpretResponse, PlannerAction, ReplyRequest, ReplyResponse,
@@ -55,6 +55,11 @@ How you work:
   genuinely can't tell what they want; otherwise act.
 - set_my_attendance is only ever about the person writing. Never invent days, recipes, people or rules.
 - If they just chat or ask a question, answer without tools.
+- `household_memory`, when present, is what this household tends to love, skip or do at home. Use it to choose or
+  suggest (a favourite for an open day, avoiding a dish that wasn't a hit). Speak of it only as the household's ("your
+  household loves…"), never as one person's, and never mention orders, restaurants or anything outside home meals.
+- "Plan the week with our favourites (and a few new ones)" → plan_from_memory. It shows the household a plan to tap;
+  nothing is planned until they do.
 Finish with one or two short, warm sentences saying what you did or found (no exclamation marks, no lists)."""
 
 
@@ -99,6 +104,9 @@ TOOLS = [
          "exclude_ingredient": {"type": ["string", "null"]}, "this_week_only": {"type": "boolean"}}),
     _fn("turn_off_rule", "Turn off one of the household's rules.", {"rule_id": {"type": "string"}}),
     _fn("suggest_meals", "Ask the planner to suggest meals for the open days (a proposal the household reviews).", {}),
+    _fn("plan_from_memory", "Propose meals for the open days from what this household loves at home, plus a few new dishes, all "
+        "checked against everyone's limits. Shown as a plan the household taps to accept; nothing is planned until they do.",
+        {"new_dishes": {"type": "integer", "minimum": 0, "maximum": 3}}),
     _fn("make_grocery_list", "Build a grocery list for the rest of the week, or for one day.",
         {"scope": {"type": "string", "enum": ["week", "day"]}, "date": {"type": ["string", "null"]}}),
     _fn("ask_member", "Ask one short question when you truly can't tell what they want; each answer carries the exact actions it takes.",
@@ -170,6 +178,7 @@ class KitchenAgent:
             "add_rule": lambda: "Adding a household food rule",
             "turn_off_rule": lambda: "Turning off a household rule",
             "suggest_meals": lambda: "Asking the planner for meal ideas",
+            "plan_from_memory": lambda: "Planning the open days from your household's favourites",
             "make_grocery_list": lambda: "Preparing the grocery list",
             "ask_member": lambda: "Checking something with you",
         }.get(name, lambda: "Working on it")()
@@ -188,7 +197,17 @@ class KitchenAgent:
             "recipe_book": [{"id": r.recipe_id, "title": r.title} for r in self.req.recipes[:250]],
             "open_question_you_asked": self.req.pending.model_dump() if self.req.pending else None,
             "lookups": self.lookups(),
+            **self.household_memory(),
         }
+
+    def household_memory(self) -> dict:
+        """The household-safe part of the writer's food memory (built in code; nothing personal or order-based)."""
+        if not self.req.memory_for:
+            return {}
+        from app.memory import context as memory_context
+        memory_context.refresh_soon(self.req.memory_for)
+        lines = memory_context.household_lines(self.req.memory_for)
+        return {"household_memory": lines} if lines else {}
 
     def lookups(self) -> dict:
         """Do the obvious look-ups in code before the first model call, so a clear request is decided in one round."""
@@ -262,7 +281,56 @@ class KitchenAgent:
                 action = action.model_copy(update={"servings": raw["servings"]})
         return action
 
+    def plan_from_memory(self, new_dishes: int = 2) -> dict:
+        """Code picks: household favourites first, then ``new_dishes`` new ones, each safe for its day; the household
+        gets it as a question with a "Plan these" answer (PRD §5.4 plan_from_memory: a proposal, never auto-applied)."""
+        from app.memory import context as memory_context
+
+        from .chat import WEEKDAY_NAMES, same_dish
+        if not self.req.memory_for:
+            return {"ok": False, "error": "No household memory to plan from yet — use suggest_meals instead."}
+        tastes = memory_context.household_tastes(self.req.memory_for)
+        planned = {(d.meal_title or "").lower() for d in self.req.days if d.meal_title}
+        disliked = lambda r: any(same_dish(s, r.title) for s in tastes["not_keen"])  # noqa: E731
+        favourites = [r for r in self.req.recipes if any(same_dish(s, r.title) for s in tastes["loves"])
+                      and not disliked(r) and r.title.lower() not in planned]
+        firsts, rest, cuisines = [], [], set()
+        for r in sorted(self.req.recipes, key=lambda r: r.title):   # new dishes: one per cuisine first, for variety
+            if r not in favourites and not disliked(r) and r.title.lower() not in planned and r.source != "ai_draft":
+                (rest if r.cuisine in cuisines else firsts).append(r)
+                cuisines.add(r.cuisine)
+        fresh = firsts + rest
+        open_days = [d for d in self.req.days if d.planned_for >= self.req.today and d.state == "blank" and not d.meal_title]
+        queue = [(r, "favourite") for r in favourites] + [(r, "new") for r in fresh]
+        picks, used, new_count = [], set(), 0
+        for day in open_days:
+            for r, kind in queue:
+                if r.recipe_id in used or (kind == "new" and new_count >= max(0, min(3, int(new_dishes or 0)))):
+                    continue
+                if self.check_dish(r.recipe_id, day.planned_for).get("safe_for_everyone"):
+                    action = self._accept({"type": "SET_MEAL", "planned_for": day.planned_for, "recipe_id": r.recipe_id})
+                    if action:
+                        picks.append((day, r, kind, action))
+                        used.add(r.recipe_id)
+                        new_count += kind == "new"
+                        break
+        if not picks:
+            return {"ok": False, "error": "Nothing safe to plan from the household's favourites for the open days."}
+        favs = sum(k == "favourite" for *_, k, _a in picks)
+        question = f"Plan {len(picks)} open {'day' if len(picks) == 1 else 'days'} with " + (
+            f"{favs} household favourite{'s' if favs != 1 else ''}" + (f" and {len(picks) - favs} new" if len(picks) > favs else "")
+            if favs else f"{len(picks)} new dishes") + "?"
+        options = [ClarificationOption(label="Plan these", actions=[a for *_, a in picks])]
+        if favs and len(picks) > favs:
+            options.append(ClarificationOption(label="Only the favourites", actions=[a for *_, k, a in picks if k == "favourite"]))
+        self.clarification = Clarification(question=question[:300], options=options)
+        trace.emit("kc.plan_from_memory", favourites=favs, new=len(picks) - favs, open_days=len(open_days))
+        return {"ok": True, "plan": [{"date": d.planned_for, "weekday": WEEKDAY_NAMES[d.weekday], "meal": r.title, "why": k} for d, r, k, _a in picks],
+                "note": "Shown to the household with tappable answers. Stop here."}
+
     def run_tool(self, name: str, args: dict) -> dict:
+        if name == "plan_from_memory":
+            return self.plan_from_memory(args.get("new_dishes", 2))
         if name == "find_recipes":
             return self.find_recipes(args.get("query", ""), args.get("diet"))
         if name == "check_dish":
@@ -330,7 +398,7 @@ class KitchenAgent:
                 kwargs["reasoning_effort"] = settings.kitchen_circle_agent_reasoning
             with timed_call("kitchen_circle_agent", "openai", kwargs["model"]) as fields:
                 resp = await _create(async_openai().chat.completions.create, kwargs)
-                fields["tokens"] = getattr(resp.usage, "total_tokens", None)
+                add_usage(fields, resp.usage)
             msg = resp.choices[0].message
             calls = msg.tool_calls or []
             if not calls:
@@ -435,7 +503,7 @@ async def compose_reply(req: ReplyRequest) -> ReplyResponse:
                     raise
                 kwargs.pop("reasoning_effort")
                 resp = await _create(async_openai().chat.completions.create, kwargs)
-            fields["tokens"] = getattr(resp.usage, "total_tokens", None)
+            add_usage(fields, resp.usage)
         text = " ".join((resp.choices[0].message.content or "").split())
     except Exception as exc:  # noqa: BLE001
         logger.warning("reply composer failed: %s", exc)

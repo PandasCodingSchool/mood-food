@@ -28,7 +28,7 @@ async function readAsBase64(uri: string): Promise<{ base64: string; mimeType: st
 }
 
 /** Tap to start, tap to stop: records a voice note for the household chat. Stops itself at MAX_VOICE_SECONDS. */
-export function useVoiceNote(onClip: (clip: VoiceClip) => void) {
+export function useVoiceNote(onClip: (clip: VoiceClip) => void, who = 'KitchenCircle') {
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true });
   const state = useAudioRecorderState(recorder, 250);
   const peak = useRef<number | null>(null);
@@ -59,7 +59,7 @@ export function useVoiceNote(onClip: (clip: VoiceClip) => void) {
     setError(null);
     try {
       const permission = await requestRecordingPermissionsAsync();
-      if (!permission.granted) { setError('Allow microphone access to talk to KitchenCircle.'); return; }
+      if (!permission.granted) { setError(`Allow microphone access to talk to ${who}.`); return; }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();

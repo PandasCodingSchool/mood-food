@@ -1,0 +1,16 @@
+{
+  "voice": { "name": "Ameya", "id": "ykb88DAudn0qYahWNIXF" },
+  "model": "eleven_multilingual_v2",
+  "lines": [
+    { "scene": "Sunday", "text": "Sunday night. Four flatmates. Zero plan for the week." },
+    { "scene": "Chat", "text": "Everyone wants something different." },
+    { "scene": "Monday", "text": "Monday, eight a.m. Didi asks: aaj kya banana hai?" },
+    { "scene": "Download", "text": "So one of you gets KitchenCircle." },
+    { "scene": "Diets", "text": "Everyone's diet goes in once." },
+    { "scene": "Week", "text": "And the whole week plans itself." },
+    { "scene": "Cook", "text": "Didi reads it in her own language." },
+    { "scene": "Groceries", "text": "Groceries, priced live, straight to the cart." },
+    { "scene": "Friday", "text": "Eating out on Friday? Just tell Haldi." },
+    { "scene": "End", "text": "KitchenCircle. Your flat's kitchen, sorted." }
+  ]
+}

@@ -78,7 +78,11 @@ export default function KitchenCircleChatScreen() {
     return () => { focused.current = false; clearInterval(timer); };
   }, [refresh]));
 
-  useEffect(() => { setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50); }, [messages.length, sending, busy]);
+  // Follow the conversation to its end; action cards lay out after the message lands, so this also
+  // runs on content-size changes. Dragging the list stops following until the next message.
+  const follow = useRef(true);
+  const toEnd = () => { if (follow.current) scroll.current?.scrollToEnd({ animated: true }); };
+  useEffect(() => { follow.current = true; toEnd(); }, [messages.length, sending, busy]);
 
   const act = async (key: string, action: () => Promise<unknown>) => {
     setBusy(key); setNotice(null);
@@ -172,9 +176,11 @@ export default function KitchenCircleChatScreen() {
 
   const pendingCount = messages.flatMap((m) => m.actions).filter((a) => a.status.startsWith('needs')).length;
 
-  return <View style={{ flex: 1 }}><StatusBar style={dark ? 'light' : 'dark'} /><Screen><TopBar onBack={leave} title="Haldi" subtitle={pendingCount ? `${pendingCount} waiting for a decision` : 'Your kitchen agent · the whole household sees this chat'} />
+  // The page itself stays put (Screen is a ScrollView): only the message list scrolls, so it can follow new messages
+  // and the composer stays on screen.
+  return <View style={{ flex: 1 }}><StatusBar style={dark ? 'light' : 'dark'} /><Screen scrollEnabled={false} contentContainerStyle={{ flexGrow: 1 }}><TopBar onBack={leave} title="Haldi" subtitle={pendingCount ? `${pendingCount} waiting for a decision` : 'Your kitchen agent · the whole household sees this chat'} />
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {loading ? <KcLoader label="Loading chat" /> : error ? <ErrorBlock message={error} onRetry={() => void refresh()} /> : <ScrollView ref={scroll} contentContainerStyle={{ padding: space.gutter, gap: 10, paddingBottom: 72 }} keyboardShouldPersistTaps="handled">
+      {loading ? <KcLoader label="Loading chat" /> : error ? <ErrorBlock message={error} onRetry={() => void refresh()} /> : <ScrollView ref={scroll} contentContainerStyle={{ padding: space.gutter, gap: 10, paddingBottom: 72 }} keyboardShouldPersistTaps="handled" onContentSizeChange={toEnd} onScrollBeginDrag={() => { follow.current = false; }}>
         {!messages.length ? <Surface radius={20} style={{ padding: 18, gap: 10 }}>
           <Text variant="bodyStrong16">Hi, I’m Haldi. Tell me what’s changing.</Text>
           <Text variant="caption13" tone="ink2">Small edits happen straight away and show up here for everyone. Locked days, whole-week changes, rules and grocery lists wait for a member to confirm.</Text>
@@ -244,7 +250,7 @@ export default function KitchenCircleChatScreen() {
         </Pressable>
       </View> : <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: space.gutter, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.line }}>
         <TextInput value={draft} onChangeText={setDraft} placeholder="Ask Haldi — e.g. We're going out Friday" placeholderTextColor={colors.ink2} accessibilityLabel="Message Haldi and the household"
-          onSubmitEditing={() => send()} returnKeyType="send" editable={busy !== 'send'}
+          onSubmitEditing={(e) => send(e.nativeEvent.text)} returnKeyType="send" editable={busy !== 'send'}
           style={{ flex: 1, borderWidth: 1, borderColor: colors.line, color: colors.ink, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 }} />
         {/* Empty box: the button talks (voice note). With text: it sends. */}
         {draft.trim() ? <IconButton icon="arrow_upward" label="Send message" onPress={() => send()} disabled={busy === 'send'} />

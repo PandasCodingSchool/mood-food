@@ -30,7 +30,15 @@ logger = logging.getLogger("kitchen_circle_routes")
 
 @router.post("/api/kitchen-circle/autofill", response_model=AutofillResponse)
 def kitchen_circle_autofill(request: AutofillRequest) -> AutofillResponse:
-    """Propose recipes for a household's open days. Pure and deterministic; nothing is stored."""
+    """Propose recipes for a household's open days. Pure and deterministic; nothing is stored. With cross_mode_memory
+    on, members' own consented signals (X1 repeat orders, X4 cravings) shift the scores."""
+    from datetime import date
+
+    from app.memory import cross_mode
+    request = request.model_copy(update={"member_signals": {}})   # never trusted from the caller
+    if cross_mode.enabled() and request.slots:
+        week_start = min(date.fromisoformat(s.planned_for) for s in request.slots)
+        request = request.model_copy(update={"member_signals": cross_mode.member_signals([m.user_id for m in request.members], week_start)})
     return autofill(request)
 
 

@@ -232,6 +232,71 @@ def _handle_pantry(user_id: str, signal_id: int, payload: dict, context: dict) -
     if choice in stats:
         stats[choice] += 1
     store.set_usage(user_id, "pantry_stats", stats)
+    items = [str(i).strip().lower() for i in payload.get("items") or [] if str(i).strip()]
+    if items:  # X3: what they have, for KitchenCircle's grocery list (cross_mode_memory)
+        at = str(context.get("server_ts") or datetime.now(timezone.utc).isoformat())
+        store.set_usage(user_id, "pantry_items", {"items": items[:30], "at": at})
+
+
+KC_EVENTS_KEPT = 400
+_KC_FIELDS = ("household_id", "occurred_at", "slot_date", "meal_title", "recipe_version_id",
+              "outcome", "reaction", "status", "state", "source", "item", "in_pantry")
+
+
+def _handle_kc_event(user_id: str, signal_id: int, payload: dict, context: dict, *, kind: str) -> None:
+    """KitchenCircle activity of this member (API: kc-signals.service). Phase 0 only keeps the history,
+    newest last, for the shared food memory; it doesn't steer MoodFood picks yet."""
+    events = store.get_usage(user_id, "kc_events", []) or []
+    events.append({"signal_id": signal_id, "kind": kind, **{k: payload[k] for k in _KC_FIELDS if payload.get(k) is not None}})
+    store.set_usage(user_id, "kc_events", events[-KC_EVENTS_KEPT:])
+
+
+def _kc(kind: str) -> Callable[[str, int, dict, dict], None]:
+    return lambda user_id, signal_id, payload, context: _handle_kc_event(user_id, signal_id, payload, context, kind=kind)
+
+
+def _handle_consent(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
+    """What the food memory may use (API user_consents). Latest answer per scope wins."""
+    scope = payload.get("scope")
+    if isinstance(scope, str) and isinstance(payload.get("granted"), bool):
+        consents = store.get_usage(user_id, "consents", {}) or {}
+        consents[scope] = payload["granted"]
+        store.set_usage(user_id, "consents", consents)
+
+
+def _handle_meal_logged(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
+    """A meal the person told Haldi about (API haldi actions): kept per signal, read by memory episodes."""
+    dish, day = str(payload.get("dish") or "").strip()[:80], str(payload.get("day") or "")[:10]
+    if not dish or len(day) != 10:
+        return
+    logged = store.get_usage(user_id, "logged_meals", {}) or {}
+    logged[str(signal_id)] = {"dish": dish, "day": day, "where": payload.get("where") if payload.get("where") in ("home", "out") else "home"}
+    store.set_usage(user_id, "logged_meals", logged)
+
+
+def _handle_nudge_settings(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
+    """The person muted or unmuted Haldi's nudges (API nudges controller)."""
+    from app import nudges
+
+    if isinstance(payload.get("muted"), bool):
+        nudges.set_muted(user_id, payload["muted"])
+
+
+def _handle_mood_delete(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
+    """The user deleted a day of their mood journal, or all of it (API your-food controller)."""
+    from app.your_food import journal
+
+    if payload.get("all") is True:
+        journal.delete(user_id, None)
+    elif isinstance(payload.get("day"), str):
+        journal.delete(user_id, payload["day"])
+
+
+def _handle_memory_edit(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
+    """The user corrected or deleted a food-memory fact (API memory controller)."""
+    from app.memory import curator
+
+    curator.apply_edit(user_id, payload)
 
 
 def _handle_blind_bet(user_id: str, signal_id: int, payload: dict, context: dict) -> None:
@@ -292,6 +357,18 @@ _HANDLERS: dict[str, Callable[[str, int, dict, dict], None]] = {
     "group_swipe": _handle_group_swipe,
     "game_signals": _handle_game_signals,
     "quest_event": lambda *args: None,  # progress lives in Node; nothing to learn yet
+    "kc_meal_feedback": _kc("feedback"),
+    "kc_slot_reaction": _kc("reaction"),
+    "kc_attendance": _kc("attendance"),
+    "kc_plan_changed": _kc("plan"),
+    "kc_grocery_list": _kc("grocery_list"),
+    "kc_grocery_ordered": _kc("grocery_order"),
+    "kc_pantry": _kc("pantry"),
+    "consent": _handle_consent,
+    "memory_edit": _handle_memory_edit,
+    "mood_delete": _handle_mood_delete,
+    "meal_logged": _handle_meal_logged,
+    "nudge_settings": _handle_nudge_settings,
 }
 
 

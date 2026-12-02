@@ -12,7 +12,8 @@ import { useLiveMood } from '../src/context/LiveMood';
 import { moodFromCheckin } from '../src/hooks/useLiveMoodContext';
 import { getTodayCheckin, saveTodayCheckin, today, type Occasion } from '../src/services/moodState';
 import { logSignal } from '../src/services/signals';
-import { bumpQuestProgress } from '../src/services/quests';
+import { bumpQuestProgress, fetchStreak } from '../src/services/quests';
+import { useFlag } from '../src/hooks/useFlags';
 import { trackEvent } from '../src/utils/analytics';
 
 type Key = 'energy' | 'stress' | 'hunger' | 'social';
@@ -76,6 +77,9 @@ function CheckinBody({ levels, setLevels, occasion, setOccasion }: {
   const { refreshMood } = useLiveMood();
   const toast = useToast();
   const [saving, setSaving] = useState(false);
+  const [streak, setStreak] = useState<number | null>(null);
+  useEffect(() => { void fetchStreak().then(setStreak); }, []);
+  const journal = useFlag('mood_journal');
 
   const submit = async () => {
     setSaving(true);
@@ -88,7 +92,9 @@ function CheckinBody({ levels, setLevels, occasion, setOccasion }: {
     trackEvent('mood_checkin_saved', { mood, occasion });
     await refreshMood();
     toast('Check-in saved · streak kept alive');
-    router.replace((next as never) || '/recommendations');
+    // `next: 'back'` returns to the screen that opened the check-in (Haldi), keeping its state.
+    if (next === 'back' && router.canGoBack()) router.back();
+    else router.replace(((next !== 'back' && next) as never) || '/recommendations');
   };
 
   return (
@@ -107,6 +113,15 @@ function CheckinBody({ levels, setLevels, occasion, setOccasion }: {
         </View>
         <Text variant="display36" style={{ paddingHorizontal: space.page, paddingTop: 16 }} accessibilityRole="header">How are you, really?</Text>
         <Text variant="body15" tone="ink2" style={{ paddingHorizontal: space.page, paddingTop: 10 }}>Four taps. We'll handle the rest.</Text>
+        {streak ? (
+          <Pressable disabled={!journal} onPress={() => router.push('/mood-journal')} accessibilityRole={journal ? 'button' : 'text'}
+            accessibilityLabel={`${streak}-day check-in streak${journal ? '. Open your Mood and Food journal' : ''}`}
+            style={{ marginHorizontal: space.page, marginTop: 12, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6,
+              paddingHorizontal: 12, height: 30, borderRadius: 15, backgroundColor: colors.accSoft }}>
+            <Icon name="local_fire_department" size={16} tone="accText" />
+            <Text variant="caption13" tone="accText">{`${streak}-day streak${journal ? ' · your journal' : ''}`}</Text>
+          </Pressable>
+        ) : null}
 
         <Surface style={{ marginHorizontal: space.gutter, marginTop: 20, paddingHorizontal: 18, paddingVertical: 4 }}>
           {ROWS.map((r) => (

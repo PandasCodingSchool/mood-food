@@ -96,6 +96,11 @@ class Settings(BaseSettings):
     database_url: str = ""
     database_schema: str = "intelligence"
     database_pool_max: int = 5
+    # Model-call cost tracking (llm_calls): USD per 1M tokens per model, e.g.
+    # {"gpt-6-luna": {"input": 0.4, "output": 1.6}} — take prices from the provider's pricing page.
+    # A model without a price is stored with a null cost, never a guessed one.
+    llm_prices_json: str = ""
+    llm_calls_retention_days: int = 90
     # OpenAI embedding model for the dish "item tower" and craving/mood anchors.
     embedding_model: str = "text-embedding-3-small"
     embedding_dim: int = 256

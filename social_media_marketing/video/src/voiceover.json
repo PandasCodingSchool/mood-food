@@ -1,0 +1,16 @@
+{
+  "voice": { "name": "Ameya", "id": "ykb88DAudn0qYahWNIXF" },
+  "model": "eleven_multilingual_v2",
+  "lines": [
+    { "scene": "Hook", "text": "Forty minutes of scrolling. Same biryani. Again." },
+    { "scene": "MoodCheckIn", "text": "With MoodFood, just tell us how you feel. The whole app moves with your mood." },
+    { "scene": "Roulette", "text": "Can't decide? Spin it. Three you love, three you haven't tried." },
+    { "scene": "FoodHouse", "text": "Find your food house." },
+    { "scene": "ModeSwitch", "text": "Now flip to KitchenCircle, and plan the whole week." },
+    { "scene": "AutoFill", "text": "One tap fills every meal for your household, with everyone's diet in mind." },
+    { "scene": "Haldi", "text": "Plans change? Just tell Haldi, your kitchen agent." },
+    { "scene": "Groceries", "text": "Your grocery list, priced live on Instamart." },
+    { "scene": "CookView", "text": "And your cook reads it in their own language." },
+    { "scene": "EndCard", "text": "MoodFood. Tell us how you feel. We'll handle dinner." }
+  ]
+}

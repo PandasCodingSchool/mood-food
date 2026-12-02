@@ -12,6 +12,7 @@ import { KitchenCircleService } from './kitchen-circle.service.js';
 import { PlannerService } from './planner.service.js';
 import { RecipeAssistService } from './recipe-assist.service.js';
 import { say, withProgress } from './progress.js';
+import { FlagsService } from '../flags/flags.service.js';
 
 const PROGRESS_TTL_S = 300;
 const progressKey = (householdId: string, userId: string, clientId: string) => `kc:chat:progress:${householdId}:${userId}:${clientId}`;
@@ -51,6 +52,7 @@ export class ChatService {
     private readonly groceries: GroceryService,
     private readonly assist: RecipeAssistService,
     @Inject(REDIS) private readonly redis: Redis,
+    private readonly flags: FlagsService,
   ) {}
 
   /** Live steps for a message the app is waiting on ("Writing the recipe…"), oldest first; `done` once the reply is posted. */
@@ -170,6 +172,8 @@ export class ChatService {
           rules: rules.map((rule) => ({ rule_id: rule.id, weekday: rule.weekday, strength: rule.strength, category: rule.category, constraint: rule.constraint })),
           recent: recent.filter((row) => row.id !== message.id).reverse().map((row) => ({ role: row.role, text: row.body.slice(0, 1000) })),
           pending: pending ? { question: pending.question, original: pending.original } : null,
+          // The writer's food memory, household-safe part only (intelligence app/memory/context); only when it's on for them.
+          memory_for: (await this.flags.isOn('memory_facts', userId)) ? userId : null,
         };
       // Streamed so the agent's steps ("Looking up pav bhaji…") reach the app live; plain JSON if the stream isn't available.
       interpretation = await this.intelligence.ndjson<InterpretResponse>('/api/kitchen-circle/chat/interpret/stream', { timeoutMs: this.env.AI_TIMEOUT_MS, body: interpretBody },

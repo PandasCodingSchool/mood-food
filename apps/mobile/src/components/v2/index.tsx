@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { space } from '@moodfood/tokens';
 import { Button, IconButton, TabBar, Text, useTheme } from '@moodfood/ui';
+import { useFlag } from '../../hooks/useFlags';
 
 const LOGO = require('../../../assets/moodfood-logo.png');
 
@@ -45,16 +46,19 @@ const TABS = [
   { key: '/profile', label: 'You', icon: 'person' },
 ] as const;
 
-/** Floating tab bar wired to the app routes; the centre button opens the check-in. */
+/** Floating tab bar wired to the app routes. The centre button opens Haldi (where mood can be set too) when
+ *  `haldi_personal` is on for this person, else the mood check-in. */
 export function AppTabBar() {
   const router = useRouter();
   const pathname = usePathname();
+  const haldi = useFlag('haldi_personal');
   return (
     <TabBar
       tabs={[...TABS] as never}
       active={pathname}
       onTabPress={(key) => key !== pathname && router.replace(key as never)}
-      onCenterPress={() => router.push({ pathname: '/mood-checkin', params: { next: pathname } })}
+      onCenterPress={() => (haldi ? router.push('/haldi') : router.push({ pathname: '/mood-checkin', params: { next: pathname } }))}
+      {...(haldi ? { centerIcon: 'chat' as const, centerLabel: 'Ask Haldi' } : {})}
     />
   );
 }
