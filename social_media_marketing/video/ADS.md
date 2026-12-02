@@ -38,7 +38,7 @@ The product in action: Haldi turns a feeling into a cart.
 | 7 | Household | Haldi plans the household week in KitchenCircle (real) | The same Haldi plans the week for your whole home. |
 | 8 | End | "Haldi. Your own food agent." | Haldi. Your own food agent, in MoodFood. |
 
-## Ad 3 — "The Flat" (40 s)
+## Ad 3 — "The Flat" (41 s)
 
 For young professionals sharing a flat with friends and an in-house cook. Real-life scenes are Pexels stock (free
 licence, no attribution required); the licence forbids implying the people endorse a product, so they carry no names
@@ -49,7 +49,7 @@ or quotes and no app screens appear on their phones. The app itself is real foot
 | 1 | Sunday | Flatmates laughing on a sofa (stock 5801684) | Sunday night. Four flatmates. Zero plan for the week. |
 | 2 | Chat | "Flat 4B" group chat fills up over the blurred scene | Everyone wants something different. |
 | 3 | Monday | The cook at the stove (stock 7351818): "Aaj kya banana hai?" | Monday, eight a.m. Didi asks: aaj kya banana hai? |
-| 4 | Download | Smiling at his phone (stock 4326423) → KitchenCircle mark | So one of you gets KitchenCircle. |
+| 4 | Download | Smiling at his phone (stock 4326423) → the app's KitchenCircle intro (vector, src/ads/KcLogo.tsx) | So one of you gets KitchenCircle. |
 | 5 | Diets | Four flatmates' diets as rows of tags | Everyone's diet goes in once. |
 | 6 | Week | Auto-fill (real) | And the whole week plans itself. |
 | 7 | Cook | The cook at work, cook view in Hindi → Tamil (real) | Didi reads it in her own language. |

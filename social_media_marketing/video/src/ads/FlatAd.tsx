@@ -5,6 +5,7 @@ import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, us
 import { BEAT, color, fonts } from '../brand';
 import { Callout, Eyebrow, Ground, Headline, Phone, useEnter } from '../components';
 import { Ad, Caption, FullBleed, f, useLayout, type Scene } from './kit';
+import { KcLockup } from './KcLogo';
 import plan from './plan.json';
 import voice from './flat.timing.json';
 
@@ -97,21 +98,17 @@ const Monday: React.FC = () => {
 const Download: React.FC = () => {
   const frame = useCurrentFrame();
   const L = useLayout();
-  const mark = useEnter(BEAT * 3, 11);
   const wash = interpolate(frame, [BEAT * 3 - 4, BEAT * 3 + 4], [0, 1], clamp);
+  const line = useEnter(BEAT * 6 + 6, 12);
   return (
     <AbsoluteFill>
       <FullBleed src={f('stock-phone-smile.mp4')} focus="62% center" />
       <Caption lines={['So one of you gets', <span key="k" style={{ color: color.haldi }}>KitchenCircle.</span>]} delay={4} />
       <AbsoluteFill style={{ opacity: wash }}>{kcGround}</AbsoluteFill>
-      <div style={{ position: 'absolute', top: L.centerY - (L.tall ? 260 : 220), width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 30,
-        opacity: mark, transform: `scale(${interpolate(mark, [0, 1], [0.5, 1])})` }}>
-        <div style={{ width: L.tall ? 260 : 210, height: L.tall ? 260 : 210, borderRadius: 999, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 30px 70px rgba(30,40,30,0.18)' }}>
-          <Img src={staticFile(f('kc-mark.png'))} style={{ width: '74%', height: '74%' }} />
-        </div>
-        <div style={{ fontFamily: fonts.display, fontWeight: 800, fontSize: L.tall ? 100 : 84, color: color.kadhai, letterSpacing: -3 }}>KitchenCircle</div>
-        <div style={{ fontFamily: fonts.mono, fontWeight: 500, fontSize: L.tall ? 30 : 26, color: color.curryLeaf, letterSpacing: 6 }}>FOR FLATS WITH A COOK</div>
-      </div>
+      {/* The app's own intro: ring, katoris, then the wordmark. */}
+      {frame >= BEAT * 3 ? <KcLockup markSize={L.tall ? 190 : 160} top={L.centerY - (L.tall ? 150 : 120)} from={BEAT * 3} speed={1.4} /> : null}
+      <div style={{ position: 'absolute', top: L.centerY + (L.tall ? 110 : 90), width: '100%', textAlign: 'center', fontFamily: fonts.mono, fontWeight: 500,
+        fontSize: L.tall ? 30 : 26, color: color.curryLeaf, letterSpacing: 6, opacity: line }}>FOR FLATS WITH A COOK</div>
     </AbsoluteFill>
   );
 };
@@ -215,28 +212,23 @@ const Friday: React.FC = () => {
 
 const End: React.FC = () => {
   const L = useLayout();
-  const logo = useEnter(0, 12);
+  const logo = useEnter(0, 14);
   const cta = useEnter(BEAT * 3, 11);
-  const big = L.tall ? 240 : 190;
   return (
     <AbsoluteFill>
       {kcGround}
-      <div style={{ position: 'absolute', top: L.tall ? 420 : 150, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 26,
-        opacity: logo, transform: `scale(${interpolate(logo, [0, 1], [0.6, 1])})` }}>
-        <div style={{ width: big, height: big, borderRadius: 999, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 30px 70px rgba(30,40,30,0.16)' }}>
-          <Img src={staticFile(f('kc-mark.png'))} style={{ width: '74%', height: '74%' }} />
-        </div>
-        <div style={{ fontFamily: fonts.display, fontWeight: 800, fontSize: L.tall ? 104 : 86, color: color.kadhai, letterSpacing: -3 }}>KitchenCircle</div>
+      <div style={{ position: 'absolute', inset: 0, opacity: logo, transform: `scale(${interpolate(logo, [0, 1], [0.94, 1])})` }}>
+        <KcLockup markSize={L.tall ? 180 : 150} top={L.tall ? 520 : 200} />
       </div>
-      <Headline parts={["Your flat's kitchen,", { hi: 'sorted.', color: color.curryLeaf }]} size={L.tall ? 84 : 68} top={L.tall ? 980 : 620} center delay={BEAT} />
-      <div style={{ position: 'absolute', top: L.tall ? 1290 : 880, width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, opacity: cta,
+      <Headline parts={["Your flat's kitchen,", { hi: 'sorted.', color: color.curryLeaf }]} size={L.tall ? 84 : 68} top={L.tall ? 900 : 520} center delay={BEAT} />
+      <div style={{ position: 'absolute', top: L.tall ? 1250 : 820, width: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 16, opacity: cta,
         fontFamily: fonts.body, fontWeight: 600, fontSize: L.tall ? 34 : 28, color: '#5C6660' }}>
         Inside the
         <Img src={staticFile(f('moodfood-logo.png'))} style={{ width: L.tall ? 64 : 54, height: L.tall ? 64 : 54, borderRadius: 14 }} />
         MoodFood app
       </div>
       <div style={{
-        position: 'absolute', top: L.tall ? 1420 : 1000, left: 150, right: 150, padding: '30px 0', borderRadius: 999, background: color.kadhai, color: '#fff', textAlign: 'center',
+        position: 'absolute', top: L.tall ? 1400 : 960, left: 150, right: 150, padding: '30px 0', borderRadius: 999, background: color.kadhai, color: '#fff', textAlign: 'center',
         fontFamily: fonts.body, fontWeight: 600, fontSize: L.tall ? 40 : 34, transform: `translateY(${interpolate(cta, [0, 1], [60, 0])}px)`, opacity: cta,
       }}>For flats with a cook · Link in bio</div>
     </AbsoluteFill>

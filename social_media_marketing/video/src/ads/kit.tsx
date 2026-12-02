@@ -4,6 +4,7 @@ import React from 'react';
 import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BEAT, FPS, color, fonts } from '../brand';
 import { useEnter } from '../components';
+import { KcMark } from './KcLogo';
 
 export const f = (name: string) => `footage/${name}`;
 
@@ -157,7 +158,7 @@ export const EndCard: React.FC<{ lines: React.ReactNode; tag: string }> = ({ lin
         </div>
         <div style={{ fontFamily: fonts.display, fontWeight: 800, fontSize: big * 0.3, color: '#B9AE9F' }}>+</div>
         <div style={{ width: big * 0.55, height: big * 0.55, borderRadius: big, background: color.chawal, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 20px 50px rgba(30,40,30,0.16)' }}>
-          <Img src={staticFile(f('kc-mark.png'))} style={{ width: big * 0.43, height: big * 0.43 }} />
+          <KcMark size={big * 0.43} />
         </div>
       </div>
       {lines}
