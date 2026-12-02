@@ -96,8 +96,8 @@ const IslandsScene: React.FC = () => {
       <Ground base={color.paper} a="#EFE6D8" b={color.leafTint} />
       <Eyebrow text="TODAY'S FOOD LANDSCAPE" tone="#8A6A1E" top={L.eyebrowTop} />
       <Headline parts={['Three places.', { hi: 'No bridge.', color: color.ink }]} size={L.headSize} top={L.headTop} delay={BEAT * 9} />
-      {/* One island per phrase of the voice-over, then they drift apart. */}
-      <Islands appear={[4, 4 + BEAT * 4, 4 + BEAT * 7]} spread={interpolate(frame, [BEAT * 9, BEAT * 13], [1, 1.6], clamp)} />
+      {/* One island per phrase of the voice-over (phrase starts measured in bridge-01.mp3), then they drift apart. */}
+      <Islands appear={[4, 4 + 43, 4 + 80]} spread={interpolate(frame, [BEAT * 9, BEAT * 13], [1, 1.6], clamp)} />
     </AbsoluteFill>
   );
 };

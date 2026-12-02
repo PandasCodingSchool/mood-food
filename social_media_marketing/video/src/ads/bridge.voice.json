@@ -1,15 +1,45 @@
 {
-  "voice": { "name": "Ameya", "id": "ykb88DAudn0qYahWNIXF" },
+  "voice": {
+    "name": "Custom (qN8p…)",
+    "id": "qN8pbJT5MZmCpNfGnOjd"
+  },
   "model": "eleven_multilingual_v2",
   "lines": [
-    { "scene": "Hook", "text": "Every day, the same question. What do we eat?" },
-    { "scene": "Islands", "text": "Your kitchen is in one app. Your cravings in another. Your orders, somewhere else." },
-    { "scene": "Fatigue", "text": "So you start from scratch. Every single time." },
-    { "scene": "Bridge", "text": "MoodFood builds the bridge." },
-    { "scene": "Home", "text": "What you cook at home, planned for the whole family." },
-    { "scene": "Mood", "text": "How you feel today." },
-    { "scene": "Orders", "text": "And what you order, straight from Swiggy." },
-    { "scene": "Memory", "text": "One memory across home and orders, so your agent truly knows your taste." },
-    { "scene": "End", "text": "MoodFood. One food agent, at home and out." }
+    {
+      "scene": "Hook",
+      "text": "Every day, the same question. What do we eat?"
+    },
+    {
+      "scene": "Islands",
+      "text": "Your kitchen is in one app. Your cravings in another. Your orders, somewhere else."
+    },
+    {
+      "scene": "Fatigue",
+      "text": "So you start from scratch. Every single time."
+    },
+    {
+      "scene": "Bridge",
+      "text": "MoodFood builds the bridge."
+    },
+    {
+      "scene": "Home",
+      "text": "What you cook at home, planned for the whole family."
+    },
+    {
+      "scene": "Mood",
+      "text": "How you feel today."
+    },
+    {
+      "scene": "Orders",
+      "text": "And what you order, straight from Swiggy."
+    },
+    {
+      "scene": "Memory",
+      "text": "One memory across home and orders, so your agent truly knows your taste."
+    },
+    {
+      "scene": "End",
+      "text": "MoodFood. One food agent, at home and out."
+    }
   ]
 }

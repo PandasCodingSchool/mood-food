@@ -1,6 +1,6 @@
 # Two product ads (December 2026)
 
-Both are 120 BPM edits (every cut on a beat), voiced by Ameya (ElevenLabs), with original music composed in code
+Both are 120 BPM edits (every cut on a beat), voiced with ElevenLabs voice qN8pbJT5MZmCpNfGnOjd (The Flat keeps Ameya), with original music composed in code
 and mastered to −14 LUFS. Each renders in two formats: **9:16** (1080×1920, Instagram Reels / Stories) and
 **4:5** (1080×1350, Instagram and LinkedIn feed). Real app footage where the data is public (catalog dishes,
 restaurants near the address); designed cards in the app's own style where the data would be personal (memory,
