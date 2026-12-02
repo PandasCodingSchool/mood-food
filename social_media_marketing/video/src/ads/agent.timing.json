@@ -1,0 +1,42 @@
+[
+  {
+    "scene": "Hook",
+    "file": "audio/agent-00.mp3",
+    "seconds": 2.429
+  },
+  {
+    "scene": "Answer",
+    "file": "audio/agent-01.mp3",
+    "seconds": 0.731
+  },
+  {
+    "scene": "KnowsYou",
+    "file": "audio/agent-02.mp3",
+    "seconds": 4.049
+  },
+  {
+    "scene": "Unsure",
+    "file": "audio/agent-03.mp3",
+    "seconds": 4.389
+  },
+  {
+    "scene": "Order",
+    "file": "audio/agent-04.mp3",
+    "seconds": 3.762
+  },
+  {
+    "scene": "Voice",
+    "file": "audio/agent-05.mp3",
+    "seconds": 0.862
+  },
+  {
+    "scene": "Household",
+    "file": "audio/agent-06.mp3",
+    "seconds": 2.978
+  },
+  {
+    "scene": "End",
+    "file": "audio/agent-07.mp3",
+    "seconds": 2.691
+  }
+]

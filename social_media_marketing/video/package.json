@@ -10,6 +10,12 @@
     "render": "remotion render MoodFoodReel out/moodfood-reel-9x16.mp4 --codec h264 --crf 16 --port=3123 --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\"",
     "render:v1": "remotion render MoodFoodReelV1 out/moodfood-reel-v1-voiceover.mp4 --codec h264 --crf 16 --port=3123 --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --audio-bitrate 256k && bash scripts/master.sh out/moodfood-reel-v1-voiceover.mp4",
     "render:v2": "remotion render MoodFoodReelV2 out/moodfood-reel-v2-voiceover.mp4 --codec h264 --crf 16 --port=3123 --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --audio-bitrate 256k && bash scripts/master.sh out/moodfood-reel-v2-voiceover.mp4",
+    "assets:ads": "bash scripts/prepare-ads.sh",
+    "voiceover:bridge": "python3 scripts/voiceover.py --script src/ads/bridge.voice.json --prefix bridge",
+    "voiceover:agent": "python3 scripts/voiceover.py --script src/ads/agent.voice.json --prefix agent",
+    "score:bridge": "../../apps/intelligence/.venv/bin/python scripts/score.py bridge",
+    "score:agent": "../../apps/intelligence/.venv/bin/python scripts/score.py agent",
+    "render:ads": "remotion render BridgeAd-9x16 out/bridgead-9x16.mp4 --codec h264 --crf 16 --port=3123 --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --audio-bitrate 256k && bash scripts/master.sh out/bridgead-9x16.mp4 && remotion render BridgeAd-4x5 out/bridgead-4x5.mp4 --codec h264 --crf 16 --port=3123 --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --audio-bitrate 256k && bash scripts/master.sh out/bridgead-4x5.mp4 && remotion render AgentAd-9x16 out/agentad-9x16.mp4 --codec h264 --crf 16 --port=3123 --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --audio-bitrate 256k && bash scripts/master.sh out/agentad-9x16.mp4 && remotion render AgentAd-4x5 out/agentad-4x5.mp4 --codec h264 --crf 16 --port=3123 --browser-executable=\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --audio-bitrate 256k && bash scripts/master.sh out/agentad-4x5.mp4",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,7 +1,8 @@
-"""Generates the reel's voice-over with ElevenLabs, one file per line of src/voiceover.json.
+"""Generates a voice-over with ElevenLabs, one file per line of a script (default src/voiceover.json, the reel's).
 
-Writes public/audio/vo-NN.mp3 (gitignored) and src/voiceover.timing.json (each line's duration, read by the reel).
-Needs ELEVENLABS_API_KEY in .env (gitignored) or the environment. Usage: python3 scripts/voiceover.py [--voice <id>]
+Writes public/audio/<prefix>-NN.mp3 (gitignored; prefix "vo" by default) and <script>.timing.json beside the script
+(each line's duration; the reel's is src/voiceover.timing.json). Needs ELEVENLABS_API_KEY in .env (gitignored) or the
+environment. Usage: python3 scripts/voiceover.py [--script src/ads/bridge.voice.json] [--prefix bridge] [--voice <id>]
 """
 import json
 import os
@@ -13,7 +14,12 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent.parent
 out = here / "public" / "audio"
-script = json.loads((here / "src" / "voiceover.json").read_text())
+arg = lambda name, default: sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default  # noqa: E731
+script_path = here / arg("--script", "src/voiceover.json")
+prefix = arg("--prefix", "vo")
+script = json.loads(script_path.read_text())
+timing_path = script_path.with_name(script_path.stem.replace(".voice", "") + ".timing.json") if script_path.name != "voiceover.json" \
+    else here / "src" / "voiceover.timing.json"
 
 
 def api_key() -> str:
@@ -70,13 +76,13 @@ def main() -> None:
             f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128",
             data=json.dumps(body).encode(), headers={"xi-api-key": key, "Content-Type": "application/json"},
         )
-        raw, path = out / f"vo-{i:02d}.raw.mp3", out / f"vo-{i:02d}.mp3"
+        raw, path = out / f"{prefix}-{i:02d}.raw.mp3", out / f"{prefix}-{i:02d}.mp3"
         with urllib.request.urlopen(req) as res:
             raw.write_bytes(res.read())
         trim(raw, path)
         manifest.append({"scene": line["scene"], "file": f"audio/{path.name}", "seconds": round(duration(path), 3)})
         print(f"{path.name}  {manifest[-1]['seconds']:5.2f}s  {line['text']}")
-    (here / "src" / "voiceover.timing.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    timing_path.write_text(json.dumps(manifest, indent=2) + "\n")
 
 
 if __name__ == "__main__":

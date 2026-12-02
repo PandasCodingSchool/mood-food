@@ -1,0 +1,4 @@
+{
+  "bridge": [["Hook", 8], ["Islands", 13], ["Fatigue", 9], ["Bridge", 6], ["Home", 7], ["Mood", 6], ["Orders", 10], ["Memory", 11], ["End", 8]],
+  "agent": [["Hook", 7], ["Answer", 7], ["KnowsYou", 10], ["Unsure", 10], ["Order", 10], ["Voice", 6], ["Household", 9], ["End", 8]]
+}

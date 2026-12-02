@@ -32,15 +32,22 @@ export const Phone: React.FC<{
   next?: Array<{ src: string; at: number }>;
   /** Fades out the bottom part of the screen (fraction of its height), e.g. to keep personal data off camera. */
   fadeBottom?: number;
-}> = ({ src, video, width = 600, delay = 0, top = 560, playbackRate = 1, tilt = -3, next = [], fadeBottom = 0 }) => {
+  /** For a video: where in the clip to start, in seconds. */
+  startAt?: number;
+  /** Horizontal nudge from centre, in px. */
+  shift?: number;
+  /** Drawn over the screen, e.g. a blur over a line that would be personal. */
+  overlay?: React.ReactNode;
+}> = ({ src, video, width = 600, delay = 0, top = 560, playbackRate = 1, tilt = -3, next = [], fadeBottom = 0, startAt = 0, shift = 0, overlay }) => {
   const frame = useCurrentFrame();
+  const { width: frameWidth, fps } = useVideoConfig();
   const enter = useEnter(delay, 15);
   const height = width * SCREEN_RATIO;
   const bezel = width * 0.035;
   const float = Math.sin((frame - delay) / 22) * 8;
   return (
     <div style={{
-      position: 'absolute', left: (1080 - width - bezel * 2) / 2, top,
+      position: 'absolute', left: (frameWidth - width - bezel * 2) / 2 + shift, top,
       transform: `translateY(${interpolate(enter, [0, 1], [260, 0]) + float}px) rotate(${interpolate(enter, [0, 1], [tilt * 2, tilt * 0.35])}deg) scale(${interpolate(enter, [0, 1], [0.92, 1])})`,
       opacity: interpolate(enter, [0, 0.4], [0, 1], { extrapolateRight: 'clamp' }),
       padding: bezel, borderRadius: width * 0.17, background: '#0E0E10',
@@ -48,7 +55,7 @@ export const Phone: React.FC<{
     }}>
       <div style={{ width, height, borderRadius: width * 0.14, overflow: 'hidden', background: '#000', position: 'relative' }}>
         {video
-          ? <OffthreadVideo src={staticFile(src)} muted playbackRate={playbackRate} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+          ? <OffthreadVideo src={staticFile(src)} muted playbackRate={playbackRate} startFrom={Math.round(startAt * fps)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           : <Img src={staticFile(src)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
         {next.map((n) => (
           <Img key={n.src} src={staticFile(n.src)} style={{
@@ -57,6 +64,7 @@ export const Phone: React.FC<{
             transform: `scale(${interpolate(frame, [n.at, n.at + 10], [1.04, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })})`,
           }} />
         ))}
+        {overlay}
         {fadeBottom > 0 ? <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${fadeBottom * 100}%`, background: `linear-gradient(to bottom, rgba(244,240,234,0), ${color.paper} 45%)` }} /> : null}
       </div>
     </div>

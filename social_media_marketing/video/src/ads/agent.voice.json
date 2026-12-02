@@ -1,0 +1,14 @@
+{
+  "voice": { "name": "Ameya", "id": "ykb88DAudn0qYahWNIXF" },
+  "model": "eleven_multilingual_v2",
+  "lines": [
+    { "scene": "Hook", "text": "Something light. Maybe Middle Eastern?" },
+    { "scene": "Answer", "text": "Haldi gets it." },
+    { "scene": "KnowsYou", "text": "It knows your mood, your diet, and what you love, at home and out." },
+    { "scene": "Unsure", "text": "Not sure? It asks one quick question, or spins it with you." },
+    { "scene": "Order", "text": "Tap a dish, see who makes it near you, and it's in your cart." },
+    { "scene": "Voice", "text": "Or just say it." },
+    { "scene": "Household", "text": "The same Haldi plans the week for your whole home." },
+    { "scene": "End", "text": "Haldi. Your own food agent, in MoodFood." }
+  ]
+}
