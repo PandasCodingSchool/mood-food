@@ -15,7 +15,7 @@ export function openMeal(router: Router, rec: Recommendation, rank: number) {
 }
 
 /** Saved Swiggy address, else the account's first one (remembered for next time). */
-async function resolveAddressId(): Promise<string | null> {
+export async function resolveAddressId(): Promise<string | null> {
   const saved = await getSavedAddressId();
   if (saved) return saved;
   const [first] = await fetchAddresses();

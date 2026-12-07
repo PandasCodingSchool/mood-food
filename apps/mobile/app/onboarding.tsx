@@ -19,7 +19,7 @@ const SLIDES = [
 ];
 
 const GAMES: Array<{ t: string; icon: IconName; hue: number }> = [
-  { t: 'Swipe Vibe', icon: 'swipe', hue: 40 },
+  { t: 'Snack Match', icon: 'swipe', hue: 40 },
   { t: 'Meal Roulette', icon: 'casino', hue: 350 },
   { t: "Tonight's Story", icon: 'auto_stories', hue: 310 },
   { t: 'Group decision', icon: 'groups', hue: 180 },

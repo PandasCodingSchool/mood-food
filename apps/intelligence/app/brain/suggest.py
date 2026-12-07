@@ -21,7 +21,7 @@ import json
 import time
 import uuid
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from app.brain import facts as brain_facts
@@ -43,8 +43,12 @@ NO_MOOD = "neutral"   # no check-in today: matches no dish mood tag, so the mood
 
 
 def _fingerprint(user_id: str) -> list:
+    from app.learning import live_state
+
     orders = brain_orders.load(user_id)
-    return [len(orders), orders[-1].get("ordered_at") if orders else None,
+    # Today's check-in shapes the picks (live_state), so a new one must not be served stale picks.
+    checkin = live_state._todays_checkin(user_id, datetime.now(timezone.utc).date().isoformat())
+    return [checkin, len(orders), orders[-1].get("ordered_at") if orders else None,
             len(store.get_usage(user_id, "grocery_orders", {}) or {}), int(store.get_usage(user_id, "games_finished", 0) or 0),
             store.get_usage(user_id, "last_craving_day"), (store.get_usage(user_id, "house_state", {}) or {}).get("house")]
 
@@ -102,6 +106,44 @@ def _pick_reasons(recs: list, food: dict, pred: dict, slot: str, daytype: str, s
     return out
 
 
+def _cross_mode_inputs(user_id: str, slot: str, now: datetime) -> Optional[dict]:
+    """X2 / X5 (PRD §5.5), dinner only (KitchenCircle plans one evening meal): tonight's home meal and what the
+    household loved at home. None when cross_mode_memory is off."""
+    from app.memory import cross_mode
+
+    if not cross_mode.enabled() or slot != "dinner":
+        return None
+    tonight = cross_mode.tonight(user_id, now.date())
+    loved = cross_mode.household_loved(user_id, now.date()) if tonight["state"] != "cooking" else []
+    return {"tonight": tonight, "loved": loved}
+
+
+def _apply_cross_mode(ranked: list, cross: Optional[dict]) -> tuple[list, dict[str, dict]]:
+    """X5: on a night nobody cooks for them, a dish the household loved at home goes first. X2: when tonight's home
+    meal is planned but they're out (or it was skipped), something in that cuisine goes first."""
+    if not cross or cross["tonight"]["state"] == "cooking":
+        return ranked, {}
+    from app.kitchen_circle.chat import same_dish
+
+    reasons: dict[str, dict] = {}
+    front = []
+    for name in cross["loved"]:
+        hit = next((s for s in ranked if same_dish(name, s.dish.name)), None)
+        if hit:
+            front.append(hit)
+            reasons[hit.dish.id] = {"kind": "household_loved", "text": "Your household loved it at home"}
+            break
+    meal = cross["tonight"]["meal"]
+    cuisine = CATALOG_CUISINE.get(cross["tonight"]["cuisine"] or "", cross["tonight"]["cuisine"])   # north_indian → indian
+    if cross["tonight"]["state"] == "skipped" and cuisine:
+        hit = next((s for s in ranked if s.dish.cuisine == cuisine and s not in front), None)
+        if hit:
+            front.append(hit)
+            reasons[hit.dish.id] = {"kind": "instead_of_home", "text": f"Something like tonight's {meal} at home"}
+    trace.emit("sos.cross_mode", state=cross["tonight"]["state"], moved=[s.dish.name for s in front])
+    return front + [s for s in ranked if s not in front], reasons
+
+
 async def suggest(user_id: str, *, slot: Optional[str] = None, daytype: Optional[str] = None, weather: Optional[str] = None,
                   count: int = 3, address_id: Optional[str] = None, user_token: Optional[str] = None,
                   refresh: bool = False) -> dict[str, Any]:
@@ -118,7 +160,8 @@ async def suggest(user_id: str, *, slot: Optional[str] = None, daytype: Optional
     now = datetime.now(IST)
     slot = slot or meal_slot(now.hour)
     daytype = daytype or ("weekend" if now.weekday() >= 5 else "weekday")
-    key = hashlib.sha1(json.dumps([_fingerprint(user_id), slot, daytype, weather, count, address_id], default=str).encode()).hexdigest()[:16]
+    cross = _cross_mode_inputs(user_id, slot, now)
+    key = hashlib.sha1(json.dumps([_fingerprint(user_id), slot, daytype, weather, count, address_id, cross], default=str).encode()).hexdigest()[:16]
     cache = store.get_usage(user_id, CACHE_KEY, {}) or {}
     hit = cache.get(key)
     if hit and not refresh and time.time() - hit["at"] < CACHE_TTL_S:
@@ -146,7 +189,7 @@ async def suggest(user_id: str, *, slot: Optional[str] = None, daytype: Optional
 
     scored = await run_in_threadpool(build_scored_shortlist, ctx, body.recommendation_config, user_id=user_id)
     eng = await engine.rank(ctx, scored)
-    ranked = eng.ranked
+    ranked, cross_reasons = _apply_cross_mode(eng.ranked, cross)
     ordered_ids = {i.get("dish_id") for o in orders for i in o.get("items") or [] if i.get("dish_id")}
     usual_pairs = {_pair(i) for i in ordered_ids if i in DISHES_BY_ID}
     top_cuisines = {CATALOG_CUISINE.get(c) for c in list(food.get("cuisine_mix", {}))[:2]}
@@ -170,6 +213,7 @@ async def suggest(user_id: str, *, slot: Optional[str] = None, daytype: Optional
         else live_cards.LiveCards(selected=cards.recommendations[:count])
 
     reasons = _pick_reasons(live.selected, food, pred, slot, daytype, stretch.dish.id if stretch else None)
+    reasons.update({k: v for k, v in cross_reasons.items() if k in reasons})
     result = {
         "request_id": request_id, "slot": slot, "daytype": daytype, "occasion": occasion,
         "mood_used": ctx.mood.primary if ctx.mood.primary != NO_MOOD else None,

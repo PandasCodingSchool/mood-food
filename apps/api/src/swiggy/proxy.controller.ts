@@ -24,28 +24,29 @@ export class ProxyController {
 
   @All(['swiggy', 'swiggy/*'])
   swiggy(@Req() req: AppRequest, @Res() reply: FastifyReply) {
-    return this.withUserToken(req, reply, 'Swiggy');
+    return this.withUserToken(req, reply, 'Swiggy', '/api/swiggy');
   }
 
   @All(['instamart', 'instamart/*'])
   instamart(@Req() req: AppRequest, @Res() reply: FastifyReply) {
-    return this.withUserToken(req, reply, 'Instamart');
+    return this.withUserToken(req, reply, 'Instamart', '/api/instamart');
   }
 
   @RateLimit('ai')
   @All(['recipe', 'recipe/*'])
   recipe(@Req() req: AppRequest, @Res() reply: FastifyReply) {
-    return this.intelligence.proxy(req, reply, { timeoutMs: this.env.RECIPE_TIMEOUT_MS, label: 'Recipe' });
+    return this.intelligence.proxy(req, reply, { timeoutMs: this.env.RECIPE_TIMEOUT_MS, label: 'Recipe', prefix: '/api/recipe' });
   }
 
   /** If Swiggy rejects the forwarded token, the link is dropped so the app asks the user to reconnect. */
-  private async withUserToken(req: AppRequest, reply: FastifyReply, label: string) {
+  private async withUserToken(req: AppRequest, reply: FastifyReply, label: string, prefix: string) {
     const userId = req.user?.id;
     const swiggyToken = await this.tokens.activeToken(userId);
     return this.intelligence.proxy(req, reply, {
       timeoutMs: this.env.SWIGGY_TIMEOUT_MS,
       swiggyToken,
       label,
+      prefix,
       onTokenRejected: userId && swiggyToken ? () => this.tokens.discardRejected(userId, swiggyToken) : undefined,
     });
   }

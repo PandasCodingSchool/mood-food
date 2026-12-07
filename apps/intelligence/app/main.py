@@ -11,7 +11,8 @@ load_dotenv()
 
 from app.config import settings
 
-from app.observability import configure_logging, request_id_var
+from app.learning import llm_calls
+from app.observability import configure_logging, flags_var, request_id_var, set_call_sink, user_id_var
 
 # Configure logging so the Swiggy MCP loggers actually emit. SWIGGY_DEBUG=true
 # raises the Swiggy loggers to DEBUG (full raw tool payloads). Every line
@@ -26,6 +27,10 @@ from app.routes.dish import router as dish_router
 from app.routes.game_assist import router as game_assist_router
 from app.routes.swiggy import router as swiggy_router
 from app.routes.learn import router as learn_router
+from app.routes.memory import router as memory_router
+from app.routes.haldi import router as haldi_router
+from app.routes.your_food import router as your_food_router
+from app.routes.nudges import router as nudges_router
 from app.routes.recipe import router as recipe_router
 from app.routes.instamart import router as instamart_router
 from app.routes.moderation import router as moderation_router
@@ -33,6 +38,7 @@ from app.routes.food_graph import router as food_graph_router
 from app.routes.games import router as games_router
 from app.routes.history import router as history_router
 from app.routes.brain import router as brain_router
+from app.routes.kitchen_circle import router as kitchen_circle_router
 from app.routes.lab import lab_available, router as lab_router
 from app.security import require_service_key
 from app.services.swiggy_mcp import track_user_token
@@ -61,6 +67,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="FoodMood API", version="1.0.0", lifespan=lifespan)
+# Every OpenAI / JEV call is also stored, costed (llm_calls).
+set_call_sink(llm_calls.record)
 
 # Server-to-server only by default; browsers are allowed only when listed.
 _origins = [o.strip() for o in settings.allowed_origins.split(",") if o.strip()]
@@ -75,13 +83,19 @@ if _origins:
 
 @app.middleware("http")
 async def bind_request_id(request: Request, call_next):
-    """Bind the caller's X-Request-Id (or a fresh one) to logs and echo it back."""
+    """Bind the caller's X-Request-Id (or a fresh one) and X-User-Id to logs and model-call records; echo the id back."""
     rid = request.headers.get("x-request-id") or uuid.uuid4().hex
     token = request_id_var.set(rid)
+    # The API user this request is for, so model calls are costed per user (llm_calls).
+    user_token = user_id_var.set(request.headers.get("x-user-id") or None)
+    # Flags the API forwards for that user (cross_mode_memory, …).
+    flags_token = flags_var.set(frozenset(f.strip() for f in (request.headers.get("x-flags") or "").split(",") if f.strip()))
     try:
         response = await call_next(request)
     finally:
         request_id_var.reset(token)
+        user_id_var.reset(user_token)
+        flags_var.reset(flags_token)
     response.headers["X-Request-Id"] = rid
     return response
 
@@ -103,6 +117,10 @@ for _router in (
     game_assist_router,
     swiggy_router,
     learn_router,
+    memory_router,
+    haldi_router,
+    your_food_router,
+    nudges_router,
     recipe_router,
     instamart_router,
     moderation_router,
@@ -110,6 +128,7 @@ for _router in (
     games_router,
     history_router,
     brain_router,
+    kitchen_circle_router,
 ):
     app.include_router(_router, dependencies=_auth)
 

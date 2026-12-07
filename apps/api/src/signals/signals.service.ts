@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { DB, type Database } from '../core/tokens.js';
 import { orderHistory, signals, tasteVector, users } from '../db/schema.js';
 import { IntelligenceService } from '../intelligence/intelligence.service.js';
@@ -100,6 +100,19 @@ export class SignalsService {
     const stored = rows as StoredSignal[];
     const learned = stored.length ? await this.forward(userId, stored) : null;
     return { stored: stored.length, profile: learned?.profile_summary ?? null };
+  }
+
+  /**
+   * Erase mood check-ins from the log: one UTC day (as the learner dates them, from `server_ts`), or all of them.
+   * Real deletion, so a replay cannot bring them back; returns how many were removed.
+   */
+  async deleteMoodCheckins(userId: string, day?: string) {
+    const rows = await this.db
+      .delete(signals)
+      .where(and(eq(signals.userId, userId), eq(signals.type, 'mood_checkin'),
+        day ? sql`${signals.context}->>'server_ts' LIKE ${`${day}%`}` : undefined))
+      .returning({ id: signals.id });
+    return rows.length;
   }
 
   /** Single internal write (quests, predictions, ...). Context is used as given. */

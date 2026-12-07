@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   type CanActivate,
   type ExecutionContext,
@@ -11,6 +10,9 @@ import { Reflector } from '@nestjs/core';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Redis } from 'ioredis';
 import type { Env } from '../config/env.js';
+import { resolveRequestUser } from '../auth/auth.guard.js';
+import type { AppRequest } from '../auth/auth.types.js';
+import { SessionsService } from '../auth/sessions.service.js';
 import { ENV, REDIS } from '../core/tokens.js';
 import { fail } from './http.js';
 
@@ -37,10 +39,15 @@ const bodyAccount = (req: FastifyRequest) => {
   return typeof email === 'string' && email.trim() ? `e:${email.trim().toLowerCase()}` : bodyPhone(req);
 };
 
-/** Per signed-in device when a token is sent (users behind one carrier IP don't share a bucket), else per IP. */
-const sessionOrIp = (req: FastifyRequest) => {
-  const token = req.headers.authorization?.replace(/^Bearer /, '') || req.headers['x-session-id'];
-  return typeof token === 'string' && token ? `t:${createHash('sha256').update(token).digest('hex').slice(0, 24)}` : undefined;
+/**
+ * Users the guard has verified, by request. Buckets are keyed on a *verified* session, never on a token string the
+ * client supplied: otherwise a fresh random `Authorization` header per request would mean a fresh bucket each time.
+ * Anyone without a live session shares their IP's bucket.
+ */
+const verifiedUser = new WeakMap<object, string>();
+const userOrIp = (req: FastifyRequest) => {
+  const id = verifiedUser.get(req);
+  return id ? `u:${id}` : undefined;
 };
 
 const RATE_LIMITS = Symbol('RATE_LIMITS');
@@ -62,29 +69,30 @@ export class RateLimitGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     @Inject(REDIS) private readonly redis: Redis,
+    private readonly sessions: SessionsService,
     @Inject(ENV) env: Env,
   ) {
     this.specs = {
-      general: { max: env.RATE_LIMIT_GENERAL, windowSec: WINDOW, message: TOO_MANY, key: sessionOrIp },
+      general: { max: env.RATE_LIMIT_GENERAL, windowSec: WINDOW, message: TOO_MANY, key: userOrIp },
       ip: { max: env.RATE_LIMIT_IP, windowSec: WINDOW, message: TOO_MANY },
       ai: {
         max: env.RATE_LIMIT_AI,
         windowSec: WINDOW,
         message: 'Too many recommendation requests. Please wait a few minutes before trying again.',
-        key: sessionOrIp,
+        key: userOrIp,
       },
-      signals: { max: env.RATE_LIMIT_SIGNALS, windowSec: WINDOW, message: TOO_MANY, key: sessionOrIp },
+      signals: { max: env.RATE_LIMIT_SIGNALS, windowSec: WINDOW, message: TOO_MANY, key: userOrIp },
       otpSend: { max: 5, windowSec: WINDOW, message: 'Too many OTP requests. Please try again later.', key: bodyPhone },
       otpVerify: {
         max: 10,
         windowSec: WINDOW,
         message: 'Too many verification attempts. Please try again later.',
         // Phone or email being reset; for /auth/email/verify (no body account) the signed-in device.
-        key: (req) => bodyAccount(req) || sessionOrIp(req),
+        key: (req) => bodyAccount(req) || userOrIp(req),
       },
       login: { max: 10, windowSec: WINDOW, message: 'Too many login attempts. Please try again later.', key: bodyAccount },
       // Verification / reset emails: per address (forgot password) or per signed-in device (verify).
-      emailSend: { max: 5, windowSec: WINDOW, message: 'Too many emails requested. Please try again later.', key: (req) => bodyAccount(req) || sessionOrIp(req) },
+      emailSend: { max: 5, windowSec: WINDOW, message: 'Too many emails requested. Please try again later.', key: (req) => bodyAccount(req) || userOrIp(req) },
       // Sign-up has no OTP gate when email is used, so cap account creation per IP.
       signup: { max: env.RATE_LIMIT_SIGNUP, windowSec: WINDOW, message: 'Too many sign-ups from this network. Please try again later.' },
     };
@@ -99,7 +107,11 @@ export class RateLimitGuard implements CanActivate {
       ctx.getClass(),
     ]);
     if (extra === 'none') return true;
-    for (const name of ['ip', 'general', ...(extra ?? [])] as LimitName[]) {
+    // Per-IP first, so floods (including garbage tokens) are cut off before any session lookup.
+    await this.hit('ip', req, reply);
+    const user = await resolveRequestUser(this.sessions, req as AppRequest);
+    if (user) verifiedUser.set(req, user.id);
+    for (const name of ['general', ...(extra ?? [])] as LimitName[]) {
       await this.hit(name, req, reply);
     }
     return true;

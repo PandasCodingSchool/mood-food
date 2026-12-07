@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { Body, Controller, Get, HttpCode, Inject, Logger, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
 import { count, desc, gt, sql } from 'drizzle-orm';
 import type { FastifyReply } from 'fastify';
 import { z } from 'zod';
@@ -9,8 +9,19 @@ import type { AppRequest } from '../auth/auth.types.js';
 import { fail, isUniqueViolation } from '../common/http.js';
 import { DB, type Database } from '../core/tokens.js';
 import { analyticsEvents, orderClicks, quizCompletions, waitlist } from '../db/schema.js';
+import { AnalyticsService, EVENT_NAME } from './analytics.service.js';
 
 const WAITLIST_BASE = 100;
+
+/** Analytics never stores a full IP address: IPv4 keeps its /24, IPv6 its /48. */
+export function coarseIp(ip: string | undefined | null): string | null {
+  if (!ip) return null;
+  const v4 = ip.replace(/^::ffff:/, '').match(/^(\d+)\.(\d+)\.(\d+)\.\d+$/);
+  if (v4) return `${v4[1]}.${v4[2]}.${v4[3]}.0`;
+  if (!ip.includes(':')) return null;
+  const head = ip.split('::')[0].split(':').filter(Boolean).slice(0, 3);
+  return head.length ? `${head.join(':')}::` : null;
+}
 const waitlistBody = z.object({
   name: z.string({ error: 'Name and email are required' }).trim().min(1, 'Name and email are required').max(255),
   email: z.email('Name and email are required').trim().toLowerCase().max(255),
@@ -18,7 +29,7 @@ const waitlistBody = z.object({
   cuisine: z.string().trim().max(50).nullish(),
 });
 const eventBody = z.object({
-  event: z.string({ error: 'Event name is required' }).min(1, 'Event name is required').max(255),
+  event: z.string({ error: 'Event name is required' }).max(100).regex(EVENT_NAME, 'Event names are object_action in snake_case'),
   properties: z.record(z.string(), z.unknown()).default({}),
 });
 const quizBody = z.object({ mood: z.string().max(50), craving: z.string().max(50), budget: z.string().max(50), preference: z.string().max(50) });
@@ -34,9 +45,10 @@ const clickDay = sql<string>`to_char(date_trunc('day', ${orderClicks.createdAt})
 /** Waitlist + product analytics (public writes) and the admin read side. */
 @Controller()
 export class AnalyticsController {
-  private readonly log = new Logger('Analytics');
-
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly analytics: AnalyticsService,
+  ) {}
 
   @Public()
   @Get('waitlist/count')
@@ -61,19 +73,12 @@ export class AnalyticsController {
   @Public()
   @Post('analytics')
   async track(@Body({ schema: eventBody }) body: z.infer<typeof eventBody>, @Req() req: AppRequest) {
-    try {
-      await this.db.insert(analyticsEvents).values({
-        eventName: body.event,
-        properties: body.properties,
-        userId: req.user?.id ?? null,
-        userAgent: req.headers['user-agent'] ?? null,
-        ipAddress: req.ip,
-      });
-      return { success: true };
-    } catch (err) {
-      this.log.warn(`analytics insert failed: ${(err as Error).message}`);
-      return { success: false, logged: false };
-    }
+    const logged = await this.analytics.record(body.event, body.properties, {
+      userId: req.user?.id ?? null,
+      userAgent: req.headers['user-agent'] ?? null,
+      ipAddress: coarseIp(req.ip),
+    });
+    return logged ? { success: true } : { success: false, logged: false };
   }
 
   @Public()
@@ -92,7 +97,7 @@ export class AnalyticsController {
       dishType: body.dish_type,
       platform: body.platform,
       userAgent: req.headers['user-agent'] ?? null,
-      ipAddress: req.ip,
+      ipAddress: coarseIp(req.ip),
     });
     return { success: true };
   }

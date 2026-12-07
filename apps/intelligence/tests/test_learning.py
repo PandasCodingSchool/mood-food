@@ -170,3 +170,33 @@ class TestReplayIdempotence:
         assert store.get_cursor("u9") == 2
         assert result["profile_summary"]["n_signals"] == 2
         assert store.get_usage("u9", "sos_count") == 1
+
+
+class TestKitchenCircleSignals:
+    """KitchenCircle activity reaches the learner as kc_* signals (API kc-signals.service)."""
+
+    def _apply(self, signal_id, type_, **payload):
+        learner.apply_signal("kc-user", {"id": signal_id, "type": type_, "payload": {"household_id": "h1", **payload}, "context": {"mode": "kitchencircle"}})
+
+    def test_kc_events_are_kept_newest_last_with_known_fields_only(self):
+        self._apply(1, "kc_plan_changed", slot_date="2026-12-09", meal_title="Dal Tadka", state="planned", source="autofill")
+        self._apply(2, "kc_meal_feedback", slot_date="2026-12-09", meal_title="Dal Tadka", outcome="loved", note="should never be kept")
+        self._apply(3, "kc_pantry", item="toor dal", in_pantry=False)
+        events = store.get_usage("kc-user", "kc_events")
+        assert [e["kind"] for e in events] == ["plan", "feedback", "pantry"]
+        assert events[1] == {"signal_id": 2, "kind": "feedback", "household_id": "h1", "slot_date": "2026-12-09", "meal_title": "Dal Tadka", "outcome": "loved"}
+        assert events[2]["in_pantry"] is False
+
+    def test_kc_events_are_capped_and_replay_safe(self):
+        for i in range(1, learner.KC_EVENTS_KEPT + 6):
+            self._apply(i, "kc_attendance", slot_date="2026-12-09", status="out")
+        self._apply(3, "kc_attendance", slot_date="2026-12-09", status="out")  # already folded: skipped
+        events = store.get_usage("kc-user", "kc_events")
+        assert len(events) == learner.KC_EVENTS_KEPT
+        assert events[-1]["signal_id"] == learner.KC_EVENTS_KEPT + 5
+
+
+def test_consent_signals_keep_the_latest_answer_per_scope():
+    for i, (scope, granted) in enumerate([("mood", True), ("orders", False), ("mood", False), ("bogus", "yes")], start=1):
+        learner.apply_signal("c-user", {"id": i, "type": "consent", "payload": {"scope": scope, "granted": granted}})
+    assert store.get_usage("c-user", "consents") == {"mood": False, "orders": False}

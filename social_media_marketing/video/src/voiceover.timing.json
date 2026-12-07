@@ -1,0 +1,52 @@
+[
+  {
+    "scene": "Hook",
+    "file": "audio/vo-00.mp3",
+    "seconds": 3.318
+  },
+  {
+    "scene": "MoodCheckIn",
+    "file": "audio/vo-01.mp3",
+    "seconds": 4.65
+  },
+  {
+    "scene": "Roulette",
+    "file": "audio/vo-02.mp3",
+    "seconds": 4.493
+  },
+  {
+    "scene": "FoodHouse",
+    "file": "audio/vo-03.mp3",
+    "seconds": 1.672
+  },
+  {
+    "scene": "ModeSwitch",
+    "file": "audio/vo-04.mp3",
+    "seconds": 3.553
+  },
+  {
+    "scene": "AutoFill",
+    "file": "audio/vo-05.mp3",
+    "seconds": 4.754
+  },
+  {
+    "scene": "Haldi",
+    "file": "audio/vo-06.mp3",
+    "seconds": 3.213
+  },
+  {
+    "scene": "Groceries",
+    "file": "audio/vo-07.mp3",
+    "seconds": 3.448
+  },
+  {
+    "scene": "CookView",
+    "file": "audio/vo-08.mp3",
+    "seconds": 2.717
+  },
+  {
+    "scene": "EndCard",
+    "file": "audio/vo-09.mp3",
+    "seconds": 3.788
+  }
+]

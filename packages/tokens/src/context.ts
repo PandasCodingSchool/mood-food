@@ -1,6 +1,6 @@
 // The three context axes that drive the living theme:
 //   time    → base gradient + light/dark
-//   weather → backdrop overrides + ambient effects (rain, fog, sun glow, lightning)
+//   weather → backdrop overrides + ambient effects (rain, sun glow, lightning)
 //   mood    → accent hue (shared lightness so contrast holds)
 
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'night';

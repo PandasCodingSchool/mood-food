@@ -20,7 +20,8 @@ from app.lab import trace
 logger = logging.getLogger("brain")
 MAX_CARDS = 3
 MAX_WORDS = 32
-BANNED = re.compile(r"\b(fat|weight|calorie|guilt|guilty|junk|unhealthy|lazy|bad habit|cheat|should eat less|overeat)", re.I)
+# Prefix matches on purpose ("calories", "overeating", "cheat day"), except "fat": a whole word, so "Fattoush" is fine.
+BANNED = re.compile(r"\b(fat\b|fatty|weight|calorie|guilt|guilty|junk|unhealthy|lazy|bad habit|cheat|should eat less|overeat)", re.I)
 _NUM = re.compile(r"\d+(?:\.\d+)?")
 
 

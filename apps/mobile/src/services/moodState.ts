@@ -46,3 +46,13 @@ export async function saveTodayCheckin(
 export async function hasCheckedInToday(): Promise<boolean> {
   return (await getTodayCheckin()) !== null;
 }
+
+/** Drop the stored check-in after the journal deleted it: one day (only if it is today's), or any (`day` omitted). */
+export async function forgetLocalCheckin(day?: string): Promise<void> {
+  if (day && day !== today()) return;
+  try {
+    await AsyncStorage.removeItem(KEY);
+  } catch {
+    // nothing stored
+  }
+}
