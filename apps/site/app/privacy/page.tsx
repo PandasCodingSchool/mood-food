@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: 'What MoodFood collects, why, and the choices you have. We never sell your data.',
 };
 
-const UPDATED = '10 October 2026';
+const UPDATED = '21 December 2026';
 
 type Section = { id: string; title: string; paras: string[]; list?: Array<[string, string]> };
 
@@ -29,6 +29,10 @@ const SECTIONS: Section[] = [
       ['Early-access sign-ups:', 'your name, email and, if you give it, your city.'],
       ['Mood check-ins:', 'your energy, stress, hunger and company ratings, the occasion you pick, and how you felt after a meal.'],
       ['Context:', 'your approximate location, to fetch local weather and nearby restaurants, plus the local time.'],
+      ['Voice messages (only when you tap the microphone):', 'the clip you record to talk to Haldi or your household chat, and its transcript. We do not record in the background.'],
+      ['Chat messages:', 'what you type or say to Haldi or your household chat.'],
+      ['Photos (only if you take one for your wall):', 'the picture, which is checked to confirm it shows food.'],
+      ['Push notification token (only if you allow notifications):', 'an identifier for your device, so we can send you notifications.'],
       ['Swiggy data (only if you link your account):', 'menus, carts, saved addresses and order status. We never receive card or UPI details.'],
       ['App usage:', 'games played, dishes saved or skipped, and basic device information. Our website counts page views without cookies.'],
     ],
@@ -41,12 +45,23 @@ const SECTIONS: Section[] = [
     ],
   },
   {
+    id: 'voice',
+    title: 'Voice, photos and notifications',
+    paras: [
+      'Voice: a clip is sent only after you record it. Our servers pass it to our AI provider, OpenAI, to turn it into text. We do not store the recording; the transcript can be saved as part of your chat, where members of that household can see it.',
+      'Photos: a wall photo is sent to our servers and our AI provider to check that it shows food. We do not currently store it.',
+      'Notifications: the token for your device is saved with your account and used to deliver notifications through Expo and Google or Apple. You can turn notifications off at any time in your device settings.',
+      'Microphone, camera, location and notification access are optional. If you decline, you can still use the rest of MoodFood.',
+    ],
+  },
+  {
     id: 'share',
     title: 'Who we share it with',
     paras: ['We do not sell your personal data. We share it only in these cases:'],
     list: [
       ['Swiggy,', 'to place, fulfil and track the orders you choose to make.'],
-      ['Service providers', 'such as cloud hosting, email and SMS delivery, under contracts that limit their use of your data.'],
+      ['Service providers', 'such as cloud hosting, email and SMS delivery, push notification delivery and AI processing (for chat, voice and photo checks), under contracts that limit their use of your data.'],
+      ['Your household,', 'if you join one: members see the shared plan and chat.'],
       ['Authorities,', 'when required by law.'],
     ],
   },
@@ -55,6 +70,19 @@ const SECTIONS: Section[] = [
     title: 'How long we keep it',
     paras: [
       'Account data, including mood check-ins, is kept while your account is active. When you delete your account, we erase your profile, preferences, history, saved dishes, quests and taste data, and unlink Swiggy, except where the law requires us to keep something longer. Early-access sign-ups are kept until launch, or until you ask us to remove them.',
+    ],
+  },
+  {
+    id: 'delete',
+    title: 'How to delete your account',
+    paras: ['You can delete your MoodFood account and its data yourself, in the Android app or at app.moodfood.fun. It takes effect immediately and cannot be undone.'],
+    list: [
+      ['Step 1:', 'open MoodFood and go to your profile, then Settings.'],
+      ['Step 2:', 'scroll to the bottom and tap “Delete account”.'],
+      ['Step 3:', 'tap “Delete forever” to confirm.'],
+      ['Cannot sign in or no longer have the app?', `Email ${CONTACT_EMAIL} from the address on your account (or include the phone number you signed in with) with the subject “Delete my account”. We will delete it within 30 days.`],
+      ['What is deleted:', 'your profile, preferences, history, saved dishes, quests, taste data, notification token and Swiggy link. A household you own is deleted too, for all its members.'],
+      ['What may remain:', 'messages and recipes you added to someone else’s household stay there without your name, along with anything the law requires us to keep. Orders you placed are also held by Swiggy under its own policy.'],
     ],
   },
   {
