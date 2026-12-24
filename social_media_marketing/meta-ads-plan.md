@@ -1,6 +1,6 @@
-# MoodFood: Meta Ads Roadmap (max ₹5,000 a month)
+# MoodFood: Meta Ads Roadmap (₹5,000, then ₹10,000 a month)
 
-Written 24 Dec 2026. Covers January to March 2027.
+Written 24 Dec 2026. Covers January to March 2027. City: **Bengaluru**.
 
 ## Recommendation
 
@@ -15,14 +15,16 @@ The Play listing for `com.pank1999.moodfood` returned "not found" on 24 Dec 2026
 
 ## Budget
 
-Meta adds 18% GST for Indian ad accounts, so ₹5,000 all-in means about **₹4,200 of ads a month, or ₹140 a day**. If ₹5,000 is meant to be before GST, the bill is about ₹5,900.
+Meta adds 18% GST for Indian ad accounts. Both budgets below **include** GST.
 
-| Item | Setting |
-| --- | --- |
-| Daily budget | ₹140 |
-| Account spending limit | ₹4,200 a month, reset monthly |
-| Agency, paid tools | ₹0 |
-| Creatives | Made in-house: phone screen recordings and a founder or friend on camera |
+| Item | Waitlist phase (January) | App install phase (February, March) |
+| --- | --- | --- |
+| Total a month | ₹5,000 | ₹10,000 |
+| Ad spend after GST | about ₹4,200 | about ₹8,400 |
+| Daily budget | ₹140 | ₹280 (₹300 in February, which has 28 days) |
+| Account spending limit, reset monthly | ₹4,200 | ₹8,400 |
+
+No agency or paid tools. Creatives are made in-house: phone screen recordings and a founder or friend on camera.
 
 ### What to expect
 
@@ -31,11 +33,11 @@ These are planning estimates, not promises.
 | Phase | Assumed cost per result | Results a month |
 | --- | --- | --- |
 | Waitlist sign-ups | ₹30–80 (our assumption, no benchmark found) | 50–140 |
-| App installs | ₹25–60 | 70–170 |
+| App installs | ₹25–60 | 140–340 |
 
 The install range starts from a median Meta cost per install of about ₹24 across 39 India-based apps ([Linkrunner, May–Jul 2026](https://linkrunner.io/tools/cost-per-install-benchmark)). It is not food-specific, and the upper end is our allowance for a new, small account.
 
-Meta usually needs about 50 results a week per ad set to finish its learning phase. ₹140 a day will probably not get there, so expect "Learning limited" and uneven daily numbers. Judge by the week, not the day.
+Meta usually needs about 50 results a week per ad set to finish its learning phase. In January, ₹140 a day will probably not get there, so expect "Learning limited" and uneven daily numbers. In the install phase, ₹280 a day gets there only if an install costs about ₹39 or less. Judge by the week, not the day.
 
 This budget buys learning and first users. It will not produce large growth.
 
@@ -43,13 +45,29 @@ This budget buys learning and first users. It will not produce large growth.
 
 | Setting | Choice |
 | --- | --- |
-| Location | **One city** (Bengaluru suggested), people living there |
+| Location | **Bengaluru**, people living there |
 | Age | 18–32 |
 | Gender | All |
 | Audience | Broad, Advantage+ audience. Suggestions only: food delivery, Swiggy, street food |
 | Language of ads | English and Hinglish |
 | Placements | Advantage+ placements |
 | Devices | Phase 2: Android only |
+
+## Timeline
+
+The Play closed test starts on 25 Dec 2026. Dates after it depend on Google's review.
+
+| Date | Milestone |
+| --- | --- |
+| 25 Dec | Closed test starts, with 12+ testers opted in (aim for 20+ as a buffer) |
+| 4 Jan | Waitlist ads start |
+| 7 Jan | 14th day of the closed test |
+| 8 Jan | Apply for Play production access (review can take 7 days) |
+| By 15 Jan | Upload a build with the Meta SDK. Updating the app during or after the test is fine as long as testers stay opted in |
+| 18–25 Jan | Expected public release |
+| 1 Feb | App install ads start |
+
+If production access is delayed or refused, keep the waitlist campaign running at ₹5,000 a month until the listing is public.
 
 ## Phase 0: setup (24 Dec – 3 Jan)
 
@@ -86,7 +104,7 @@ The click-through and cost limits in this plan are our own starting rules. Adjus
 
 If cost per sign-up stays above ₹80, fix the landing page and hook before spending more.
 
-## Phase 2: app installs (first month after the public Play launch, expected February)
+## Phase 2: app installs (from 1 Feb, ₹10,000 a month)
 
 ### Before spending
 
@@ -101,7 +119,7 @@ If cost per sign-up stays above ₹80, fix the landing page and hook before spen
 
 App promotion → Android → optimise for installs. Reuse the two best January angles and add one new video. CTA: "Install now".
 
-Check the minimum daily budget Ads Manager shows for this setup. If it is above ₹140, keep a Traffic campaign pointing at the Play listing instead.
+Check the minimum daily budget Ads Manager shows for this setup. If it is above ₹280, keep a Traffic campaign pointing at the Play listing instead.
 
 ## Phase 3: improve (March)
 
@@ -113,7 +131,7 @@ Move to the next step only if the numbers support it.
 | Installs that view a recommendation | Over 50% | Fix onboarding before buying more installs |
 | Users who return on day 7 | Over 10% | Pause ads and fix the product |
 
-If all three pass, try optimising for "recommendation viewed", or add a second city by moving part of the budget. Stay within ₹5,000.
+If all three pass, try optimising for "recommendation viewed", or widen the area beyond Bengaluru. Stay within ₹10,000.
 
 ## Weekly review (30 minutes, every Monday)
 
@@ -135,9 +153,3 @@ Count sign-ups and installs from our own database and Play Console too. Meta's n
 ## Run organic posts alongside
 
 Follow [week-1-plan.md](week-1-plan.md). Where an organic Reel does clearly better than the others, use it as an ad.
-
-## To confirm
-
-1. Which city? This plan assumes Bengaluru.
-2. Is ₹5,000 including GST?
-3. When did the Play closed test start? That sets the Phase 2 date.
