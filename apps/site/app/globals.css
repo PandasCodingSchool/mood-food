@@ -3734,3 +3734,69 @@ button {
     padding: 20px;
   }
 }
+
+/* Advertising-cookie choice (AdConsent). Both buttons look alike on purpose. */
+.consent {
+  position: fixed;
+  z-index: 60;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  margin-inline: auto;
+  max-width: 640px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: #1b1024;
+  color: #f6f1ea;
+  border: 1px solid rgba(246, 241, 234, 0.2);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  font-size: 14px;
+}
+
+.consent p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.consent a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.consent-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.consent-btn {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(246, 241, 234, 0.5);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.consent-btn:hover {
+  background: rgba(246, 241, 234, 0.12);
+}
+
+.cookie-choices {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.footer-links .cookie-choices {
+  color: rgba(247, 242, 236, 0.75);
+}

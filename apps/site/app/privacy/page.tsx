@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: 'What MoodFood collects, why, and the choices you have. We never sell your data.',
 };
 
-const UPDATED = '21 December 2026';
+const UPDATED = '24 December 2026';
 
 type Section = { id: string; title: string; paras: string[]; list?: Array<[string, string]> };
 
@@ -26,7 +26,7 @@ const SECTIONS: Section[] = [
     paras: ['We only collect what we need to recommend food and run your account:'],
     list: [
       ['Account details:', 'your name, and the phone number or email you sign in with.'],
-      ['Early-access sign-ups:', 'your name, email and, if you give it, your city.'],
+      ['Early-access sign-ups:', 'your name, email and, if you give it, your city, plus the tag on the link or ad that brought you to our website.'],
       ['Mood check-ins:', 'your energy, stress, hunger and company ratings, the occasion you pick, and how you felt after a meal.'],
       ['Context:', 'your approximate location, to fetch local weather and nearby restaurants, plus the local time.'],
       ['Voice messages (only when you tap the microphone):', 'the clip you record to talk to Haldi or your household chat, and its transcript. We do not record in the background.'],
@@ -34,7 +34,7 @@ const SECTIONS: Section[] = [
       ['Photos (only if you take one for your wall):', 'the picture, which is checked to confirm it shows food.'],
       ['Push notification token (only if you allow notifications):', 'an identifier for your device, so we can send you notifications.'],
       ['Swiggy data (only if you link your account):', 'menus, carts, saved addresses and order status. We never receive card or UPI details.'],
-      ['App usage:', 'games played, dishes saved or skipped, and basic device information. Our website counts page views without cookies.'],
+      ['App usage:', 'games played, dishes saved or skipped, and basic device information. Our website counts page views without cookies; advertising cookies are used only if you allow them.'],
     ],
   },
   {
@@ -42,6 +42,14 @@ const SECTIONS: Section[] = [
     title: 'How we use it',
     paras: [
       'To rank dishes for your mood, the weather and the time of day; to place and track orders through Swiggy when you choose to order; to run streaks and quests; to send sign-in codes and early-access emails; and to keep the service secure. We do not use your mood data for advertising outside MoodFood.',
+    ],
+  },
+  {
+    id: 'cookies',
+    title: 'Advertising cookies on our website',
+    paras: [
+      'We advertise MoodFood on Facebook and Instagram. If you choose “Allow” on our website, we load the Meta Pixel, which uses cookies to tell Meta that your browser visited our pages and whether you joined the waitlist. Meta receives technical information such as your IP address, browser details and page address, and may link it to your Meta account. We do not send Meta your name, email, city or anything from the app.',
+      'If you choose “No thanks”, the Meta Pixel is not loaded. You can change your choice at any time with “Cookie choices” at the bottom of any page. Separately, we remember the tag on the link you arrived from until you close the tab, and save it with your sign-up if you join the waitlist.',
     ],
   },
   {
@@ -60,6 +68,7 @@ const SECTIONS: Section[] = [
     paras: ['We do not sell your personal data. We share it only in these cases:'],
     list: [
       ['Swiggy,', 'to place, fulfil and track the orders you choose to make.'],
+      ['Meta,', 'only for website visitors who allow advertising cookies, to measure our ads.'],
       ['Service providers', 'such as cloud hosting, email and SMS delivery, push notification delivery and AI processing (for chat, voice and photo checks), under contracts that limit their use of your data.'],
       ['Your household,', 'if you join one: members see the shared plan and chat.'],
       ['Authorities,', 'when required by law.'],

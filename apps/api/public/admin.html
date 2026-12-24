@@ -384,6 +384,11 @@
                       Cuisine
                     </th>
                     <th
+                      class="text-left px-4 py-3 text-sm font-medium text-gray-700"
+                    >
+                      Source
+                    </th>
+                    <th
                       class="text-left px-4 py-3 text-sm font-medium text-gray-700 rounded-r-lg"
                     >
                       Joined
@@ -683,6 +688,14 @@
         }
       }
 
+      // Sign-up fields are public input: escape them before they go into innerHTML.
+      function escapeHtml(value) {
+        return String(value ?? "").replace(
+          /[&<>"']/g,
+          (c) => `&#${c.charCodeAt(0)};`,
+        );
+      }
+
       // Load waitlist data
       async function loadWaitlist() {
         try {
@@ -696,11 +709,12 @@
             .map(
               (w) => `
           <tr>
-            <td class="px-4 py-3 text-sm text-gray-900">${w.name}</td>
-            <td class="px-4 py-3 text-sm text-gray-600">${w.email}</td>
-            <td class="px-4 py-3 text-sm text-gray-600">${w.city}</td>
-            <td class="px-4 py-3 text-sm text-gray-600">${w.cuisine || "-"}</td>
-            <td class="px-4 py-3 text-sm text-gray-500">${new Date(w.created_at).toLocaleDateString()}</td>
+            <td class="px-4 py-3 text-sm text-gray-900">${escapeHtml(w.name)}</td>
+            <td class="px-4 py-3 text-sm text-gray-600">${escapeHtml(w.email)}</td>
+            <td class="px-4 py-3 text-sm text-gray-600">${escapeHtml(w.city || "-")}</td>
+            <td class="px-4 py-3 text-sm text-gray-600">${escapeHtml(w.cuisine || "-")}</td>
+            <td class="px-4 py-3 text-sm text-gray-600">${escapeHtml([w.utmSource, w.utmCampaign, w.utmContent].filter(Boolean).join(" / ") || "-")}</td>
+            <td class="px-4 py-3 text-sm text-gray-500">${new Date(w.createdAt).toLocaleDateString()}</td>
           </tr>
         `,
             )

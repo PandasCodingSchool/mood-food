@@ -757,6 +757,11 @@ export const waitlist = pgTable(
     email: varchar('email', { length: 255 }).notNull().unique(),
     city: varchar('city', { length: 255 }),
     cuisine: varchar('cuisine', { length: 50 }),
+    // Which link or ad the sign-up came from (the landing URL's utm_* parameters).
+    utmSource: varchar('utm_source', { length: 100 }),
+    utmMedium: varchar('utm_medium', { length: 100 }),
+    utmCampaign: varchar('utm_campaign', { length: 100 }),
+    utmContent: varchar('utm_content', { length: 100 }),
     createdAt: createdAt(),
   },
   (t) => [index('idx_waitlist_created').on(t.createdAt)],
