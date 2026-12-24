@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CookieChoices } from '@/components/AdConsent';
 import { DualLockup } from '@/components/Nav';
 import { CONTACT_EMAIL } from '@/lib/config';
 
@@ -15,6 +16,7 @@ export function Footer() {
           <Link href="/kitchen-circle">KitchenCircle</Link>
           <Link href="/about">About us</Link>
           <Link href="/privacy">Privacy policy</Link>
+          <CookieChoices />
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </nav>
       </div>

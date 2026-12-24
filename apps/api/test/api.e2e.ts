@@ -1155,6 +1155,13 @@ describe('public & admin', () => {
     assert.equal((await call('POST', '/waitlist', { body: { name: 'W', email } })).status, 201);
     assert.equal((await call('POST', '/waitlist', { body: { name: 'W', email } })).status, 409);
     assert.equal((await call('GET', '/waitlist/count')).data.count, before + 1);
+    const tagged = await call('POST', '/waitlist', {
+      body: { name: 'W', email: `utm-${email}`, utmSource: 'meta', utmContent: 'ad-a', utmCampaign: 'x'.repeat(101) },
+    });
+    assert.equal(tagged.status, 201);
+    assert.equal(tagged.data.data.utmSource, 'meta');
+    assert.equal(tagged.data.data.utmContent, 'ad-a');
+    assert.equal(tagged.data.data.utmCampaign, null);
     assert.equal((await call('POST', '/analytics', { body: { event: 'test_event', properties: { a: 1 } } })).status, 201);
     assert.equal((await call('POST', '/analytics/order-click', { body: { dish_name: 'Dosa' } })).status, 200);
     assert.equal((await call('POST', '/quiz-complete', { body: { mood: 'happy', craving: 'spicy', budget: 'low', preference: 'veg' } })).status, 201);

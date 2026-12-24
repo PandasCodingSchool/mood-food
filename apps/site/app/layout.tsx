@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { AdConsent } from '@/components/AdConsent';
 import { Footer } from '@/components/Footer';
 import { ThemeRoot } from '@/components/ThemeRoot';
 import { SITE_URL } from '@/lib/config';
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeRoot>
           {children}
           <Footer />
+          <AdConsent />
         </ThemeRoot>
         {/* Vercel Web Analytics: cookieless page views, only reports on Vercel deployments. */}
         <Analytics />
