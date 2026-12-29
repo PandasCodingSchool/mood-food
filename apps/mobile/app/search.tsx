@@ -2,13 +2,14 @@
 // the matches, or with a query from Haldi. Before typing: recent searches and the dishes in today's picks.
 // A dish opens its restaurant's menu with the dish in the cart; a restaurant opens on its menu.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { space } from '@moodfood/tokens';
 import { Icon, IconButton, Screen, SegmentedControl, Surface, Text, useTheme, type IconName } from '@moodfood/ui';
 import { AddressRow, AddressSheet, LoadingBlock } from '../src/components/v2';
 import { QuickChip } from '../src/components/v2/RecCards';
+import { DishRow, RestaurantRow } from '../src/components/v2/ResultRows';
 import { useCurrentAddress, type SwiggyAddress } from '../src/services/address';
 import { fetchCurrentUser } from '../src/services/auth';
 import { cachedPickNames } from '../src/services/moodRecs';
@@ -169,6 +170,9 @@ export default function SearchScreen() {
             ) : results.length === 0 ? (
               <Surface radius={20} padding={18} style={{ marginHorizontal: space.gutter, marginTop: 14, alignItems: 'center', gap: 10 }}>
                 <Text variant="body14" tone="ink2" align="center">{`Nothing for “${q}” near you right now.`}</Text>
+                <Pressable onPress={() => router.push({ pathname: '/ask', params: { q: `Something like ${q}?` } })} accessibilityRole="button">
+                  <Text variant="button13" tone="accText">Ask MoodFood for something like it</Text>
+                </Pressable>
                 <Pressable onPress={() => void openSwiggyApp(null, q)} accessibilityRole="button">
                   <Text variant="button13" tone="accText">Search in Swiggy instead</Text>
                 </Pressable>
@@ -213,50 +217,5 @@ function Notice({ icon, text, action, onAction }: { icon: IconName; text: string
         <Text variant="button13" tone="accText">{action}</Text>
       </Pressable>
     </Surface>
-  );
-}
-
-function Thumb({ uri, icon }: { uri?: string | null; icon: IconName }) {
-  const { colors } = useTheme();
-  return uri ? <Image source={{ uri }} style={{ width: 56, height: 56, borderRadius: 14 }} /> : (
-    <View style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: colors.accSoft, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} size={22} tone="accText" />
-    </View>
-  );
-}
-
-function DishRow({ hit: h, onPress }: { hit: MenuSearchHit; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button"
-      accessibilityLabel={`${h.name} from ${h.restaurantName ?? 'a restaurant'}${h.price ? `, ₹${Math.round(h.price)}` : ''}`}>
-      <Surface radius={20} padding={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Thumb uri={h.imageUrl} icon="restaurant" />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="bodyStrong15" numberOfLines={1}>{h.name}</Text>
-          <Text variant="caption13" tone="ink2" numberOfLines={1}>{h.restaurantName ?? 'Restaurant'}</Text>
-          <Text variant="caption12" tone="ink2">
-            {[h.price ? `₹${Math.round(h.price)}` : null, h.rating ? `★ ${h.rating.toFixed(1)}` : null, h.isVeg ? 'Veg' : null].filter(Boolean).join(' · ')}
-          </Text>
-        </View>
-        <Icon name="chevron_right" size={20} tone="ink2" />
-      </Surface>
-    </Pressable>
-  );
-}
-
-function RestaurantRow({ hit: r, onPress }: { hit: RestaurantHit; onPress: () => void }) {
-  const meta = [r.rating ? `★ ${r.rating.toFixed(1)}` : null, r.etaMin ? `${r.etaMin} min` : null, r.costForTwo ? `₹${r.costForTwo} for two` : null].filter(Boolean).join(' · ');
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${r.name}${r.isOpen ? '' : ', closed now'}. ${meta}`}>
-      <Surface radius={20} padding={12} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, opacity: r.isOpen ? 1 : 0.6 }}>
-        <Thumb uri={r.imageUrl} icon="storefront" />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text variant="bodyStrong15" numberOfLines={1}>{r.name}</Text>
-          {r.cuisines.length ? <Text variant="caption13" tone="ink2" numberOfLines={1}>{r.cuisines.slice(0, 3).join(', ')}</Text> : null}
-          <Text variant="caption12" tone="ink2">{r.isOpen ? meta : `Closed now${meta ? ` · ${meta}` : ''}`}</Text>
-        </View>
-        <Icon name="chevron_right" size={20} tone="ink2" />
-      </Surface>
-    </Pressable>
   );
 }
