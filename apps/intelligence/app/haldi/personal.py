@@ -179,7 +179,7 @@ async def chat(user_id: str, message: str, recent: list[dict], slot: Optional[st
     from app.haldi import search as dish_search
 
     memory = curator.for_agent(user_id)
-    tonight = await sos.suggest(user_id, slot=slot, count=3)
+    tonight = await sos.suggest(user_id, slot=slot, count=3, preferences=preferences)
     recs = tonight.get("recommendations") or []
     reasons = dict(tonight.get("reasons") or {})
     by_id = {r["dish"]["id"]: r for r in recs}

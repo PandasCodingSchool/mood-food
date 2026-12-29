@@ -47,6 +47,8 @@ class SuggestRequest(BaseModel):
     count: int = Field(default=3, ge=2, le=5)
     swiggy_address_id: Optional[str] = None
     refresh: bool = False
+    # Their saved limits and tastes (API user_preferences): dietary_restrictions, allergies, cuisine_types.
+    preferences: Optional[dict] = None
 
 
 @router.post("/{user_id}/suggest", dependencies=[Depends(require_sync_key)])
@@ -58,7 +60,7 @@ async def suggest(user_id: str, body: SuggestRequest, request: Request) -> dict:
     await replay.ensure_user(user_id)
     result = await sos.suggest(user_id, slot=body.slot, daytype=body.daytype, weather=body.weather, count=body.count,
                                address_id=body.swiggy_address_id, user_token=request.headers.get("x-swiggy-user-token"),
-                               refresh=body.refresh)
+                               refresh=body.refresh, preferences=body.preferences)
     return {"success": True, **result}
 
 
