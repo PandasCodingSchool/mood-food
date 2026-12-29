@@ -5,12 +5,12 @@ import {
   TextInput,
   TouchableOpacity,
   SafeAreaView,
-  StatusBar,
   ScrollView,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { ChevronLeft, Rocket, PartyPopper } from 'lucide-react-native';
 import { useTheme } from '../src/context/ThemeContext';
@@ -71,7 +71,7 @@ export default function WaitlistScreen() {
   if (success) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-        <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'} backgroundColor={theme.bg} />
+        <StatusBar style={theme.dark ? 'light' : 'dark'} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
           <PartyPopper size={64} color={colors.orange} />
           <Text style={[fw(900), { fontSize: 24, color: theme.text, marginTop: 16, textAlign: 'center' }]}>
@@ -94,7 +94,7 @@ export default function WaitlistScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }}>
-      <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'} />
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
