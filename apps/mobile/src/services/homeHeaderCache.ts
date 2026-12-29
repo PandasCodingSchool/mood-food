@@ -9,9 +9,12 @@ export interface HomeHeader {
   house: { name: string; crest: string } | null;
   unread: number;
   temperature: number | null;
+  /** Delivery address shown under the bar; `linked` false shows "Connect Swiggy" instead. */
+  address: { id: string; label: string; line: string } | null;
+  linked: boolean | null;
 }
 
-export const EMPTY_HEADER: HomeHeader = { name: null, house: null, unread: 0, temperature: null };
+export const EMPTY_HEADER: HomeHeader = { name: null, house: null, unread: 0, temperature: null, address: null, linked: null };
 
 // Read once per app run; later Home mounts in the same run reuse it without waiting on storage.
 let memo: HomeHeader | null = null;

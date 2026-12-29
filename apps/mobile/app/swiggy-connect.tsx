@@ -12,7 +12,7 @@ import { Button, Icon, Screen, Surface, Text, useTheme, type IconName } from '@m
 import { LogoTile, PoweredBySwiggy, TopBar } from '../src/components/v2';
 import { asSetupFlow, nextSetupStep, setupStepLabel } from '../src/constants/setup';
 import { fetchCurrentUser } from '../src/services/auth';
-import { fetchAddresses, saveAddressId } from '../src/services/aiRecommendations';
+import { listAddresses, resolveAddressId } from '../src/services/address';
 import { getHeaders } from '../src/services/apiBase';
 import { initiateSwiggyOAuth, unlinkSwiggy } from '../src/services/swiggy';
 import { trackEvent } from '../src/utils/analytics';
@@ -48,8 +48,9 @@ export default function SwiggyConnectScreen() {
       setExpiresAt(user?.swiggyExpiresAt ?? null);
       if (isLinked) {
         setConnecting(false);
-        const addresses = await fetchAddresses();
-        if (addresses.length > 0) await saveAddressId(addresses[0].id);
+        // Fresh list (it may have been empty before linking); keeps an address already chosen, else the first.
+        await listAddresses({ refresh: true });
+        await resolveAddressId();
       }
     } catch {
       setLinked(false);

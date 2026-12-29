@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import type { useRouter } from 'expo-router';
 import type { Recommendation } from '../types';
 import { recView } from '../utils/recView';
-import { fetchAddresses, getSavedAddressId, saveAddressId } from './aiRecommendations';
+import { resolveAddressId as currentAddressId } from './address';
 import { fetchCurrentUser } from './auth';
 import { openSwiggyApp } from './swiggy';
 import { searchMenu } from './swiggyOrder';
@@ -14,14 +14,9 @@ export function openMeal(router: Router, rec: Recommendation, rank: number) {
   router.push({ pathname: '/meal-detail', params: { rec: JSON.stringify(rec), rank: String(rank) } });
 }
 
-/** Saved Swiggy address, else the account's first one (remembered for next time). */
+/** The current delivery address (services/address): the chosen one, else the account's first. */
 export async function resolveAddressId(): Promise<string | null> {
-  const saved = await getSavedAddressId();
-  if (saved) return saved;
-  const [first] = await fetchAddresses();
-  if (!first) return null;
-  await saveAddressId(first.id);
-  return first.id;
+  return (await currentAddressId()) ?? null;
 }
 
 /**
