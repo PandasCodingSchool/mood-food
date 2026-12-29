@@ -39,7 +39,7 @@ Existing names are kept. "Planned" events are in the PRD and get added with thei
 | | `account_deleted` | API (server, no user id) | live |
 | MoodFood | `mood_checkin_saved`, `mood_journey_complete`, `game_started`, `game_completed`, `recommendation_viewed`, `recommendation_liked`, `recommendation_unliked`, `recommendation_vetoed`, `mind_reader_verdict`, `house_revealed` | mobile | live |
 | Social | `group_created`, `group_joined` | mobile | live |
-| Discovery | `twin_taste_opened` (with `rank`), `history_item_opened` (with `tab`, `has_restaurant`) | mobile | live |
+| Discovery | `twin_taste_opened` (with `rank`), `history_item_opened` (with `tab`, `has_restaurant`), `search_submitted` (with `tab`, `results`, `from`; never the query text), `search_result_opened` (with `tab`, `rank`) | mobile | live |
 | Ordering | `address_changed` (with `from`: home / choose / checkout) | mobile | live |
 | Site | `landing_page_viewed`, `waitlist_joined` | site | live |
 | KitchenCircle | `household_created`, `autofill_applied`, `meal_feedback_given`, `grocery_list_built`, `cart_confirmed` | API (server) | planned |

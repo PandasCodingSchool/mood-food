@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { WEATHER_SPECS, palette, space } from '@moodfood/tokens';
 import { Button, Icon, IconButton, IconTile, Screen, SectionHeader, Surface, Text, useTheme, useToast, type IconName } from '@moodfood/ui';
 import { AddressRow, AddressSheet, AppTabBar, ErrorBlock, LoadingBlock, LogoPill, PoweredBySwiggy } from '../src/components/v2';
+import { FloatingSearchBar, GlobalSearchBar } from '../src/components/v2/GlobalSearchBar';
 import { kitchenCircleEnabled } from '../src/features/kitchen-circle/api';
 import { ModeSwitch } from '../src/features/kitchen-circle/components';
 import { HeroPick, QuickChip, RailCard } from '../src/components/v2/RecCards';
@@ -76,6 +77,9 @@ export default function HomeScreen() {
   const [addressOpen, setAddressOpen] = useState(false);
   const [addressRefreshing, setAddressRefreshing] = useState(false);
   const [recsKey, setRecsKey] = useState(0);
+  // Search stays in reach: once the inline bar scrolls off, the same bar floats under the status bar.
+  const searchBottom = useRef(0);
+  const [floatSearch, setFloatSearch] = useState(false);
   useEffect(() => { if (liveAddress) void writeHomeHeader({ address: liveAddress }); }, [liveAddress]);
   const shownAddress = liveAddress ?? (addressLoading ? cached?.address ?? null : null);
 
@@ -209,7 +213,15 @@ export default function HomeScreen() {
   return (
     <View style={{ flex: 1 }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      <Screen withTabBar overlay={<AppTabBar />}>
+      <Screen
+        withTabBar
+        overlay={<><FloatingSearchBar visible={floatSearch} from="home" /><AppTabBar /></>}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          const past = searchBottom.current > 0 && e.nativeEvent.contentOffset.y > searchBottom.current;
+          if (past !== floatSearch) setFloatSearch(past);
+        }}
+      >
         <View style={{ paddingHorizontal: space.gutter, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: cached ? 1 : 0 }}>
           <LogoPill />
           <Surface radius={20} style={{ height: 40, minWidth: 96, paddingLeft: 10, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -250,6 +262,10 @@ export default function HomeScreen() {
             <Text variant="caption13" tone="accText" style={{ fontFamily: 'Geist_500Medium' }}>Connect Swiggy to order to your address</Text>
           </Pressable>
         ) : null}
+
+        <View onLayout={(e) => { searchBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
+          <GlobalSearchBar from="home" style={{ marginTop: 12 }} />
+        </View>
 
         {liveOrder ? <LiveOrderBanner order={liveOrder} onPress={() => router.push({ pathname: '/order/track', params: { orderId: liveOrder.orderId } })} /> : null}
 

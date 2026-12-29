@@ -32,6 +32,8 @@ interface MenuChatProps {
   bottomInset?: number;
   /** The parent lifts the chat above the keyboard; we drop the secondary button to make room. */
   keyboardOpen?: boolean;
+  /** Text to put in the input (e.g. a menu search that found nothing); they still send it themselves. */
+  draft?: string;
 }
 
 // AI "expert recommender" over a restaurant's live menu — stateless server
@@ -40,7 +42,7 @@ interface MenuChatProps {
 // This is the default landing view when browsing a restaurant (see
 // restaurant-menu.tsx) — the item list is a secondary "explore yourself"
 // view reached via onExploreMenu, not the other way around.
-export default function MenuChat({ restaurantId, addressId, dishContext, getItem, onSuggestedItemAdd, onExploreMenu, bottomInset = 0, keyboardOpen = false }: MenuChatProps) {
+export default function MenuChat({ restaurantId, addressId, dishContext, getItem, onSuggestedItemAdd, onExploreMenu, bottomInset = 0, keyboardOpen = false, draft }: MenuChatProps) {
   const { theme } = useTheme();
   const [messages, setMessages] = useState<DisplayMessage[]>([
     {
@@ -51,6 +53,9 @@ export default function MenuChat({ restaurantId, addressId, dishContext, getItem
     },
   ]);
   const [input, setInput] = useState('');
+  useEffect(() => {
+    if (draft) setInput(draft);
+  }, [draft]);
   const [sending, setSending] = useState(false);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);

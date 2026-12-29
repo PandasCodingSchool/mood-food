@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { MOOD_SPECS, WEATHER_SPECS, space } from '@moodfood/tokens';
 import { Icon, IconButton, Screen, SectionHeader, Surface, Text, useTheme, useToast } from '@moodfood/ui';
 import { AppTabBar, ErrorBlock, LoadingBlock } from '../src/components/v2';
+import { GlobalSearchBar } from '../src/components/v2/GlobalSearchBar';
 import { HeroPick, MatchCard, SwapRow } from '../src/components/v2/RecCards';
 import NostalgiaPrompt from '../src/components/NostalgiaPrompt';
 import TwinTasteSection from '../src/components/TwinTasteSection';
@@ -150,6 +151,8 @@ export default function RecommendationsScreen() {
           <IconButton icon="refresh" label="Get new picks" onPress={() => void load(true)} disabled={refreshing || loading} style={{ opacity: refreshing ? 0.5 : 1 }} />
         </View>
 
+        <GlobalSearchBar from="matches" style={{ marginTop: 14 }} />
+
         {!loading && data?.live_status === 'offline' && isSwiggyLive() ? (
           <Banner icon="info" text="Live Swiggy prices are unavailable right now. Showing our best picks." />
         ) : null}
@@ -200,6 +203,8 @@ export default function RecommendationsScreen() {
                 }
               />
             </View>
+            {/* When none of these land: find it yourself. */}
+            <GlobalSearchBar from="matches_hero" label="Not feeling these? Search for anything" style={{ marginTop: 14 }} />
 
             {rest.length ? (
               <>

@@ -104,3 +104,9 @@ export function onRecommendationsUpdate(fn: (res: RecommendationResponse) => voi
 export function findCachedRecommendation(id: string): Recommendation | undefined {
   return cache?.res.recommendations.find((r) => r.id === id);
 }
+
+/** Dish names from the picks already loaded (no request), for search suggestions. */
+export function cachedPickNames(max = 6): string[] {
+  const names = (cache?.res.recommendations ?? []).map((r) => r.dish?.name).filter((n): n is string => !!n);
+  return [...new Set(names)].slice(0, max);
+}
