@@ -7,6 +7,7 @@ import { AnalyticsService } from '../misc/analytics.service.js';
 import { NotificationsModule } from '../notifications/notifications.module.js';
 import { SignalsModule } from '../signals/signals.module.js';
 import { SignalsService } from '../signals/signals.service.js';
+import { MealPushService } from './meal-push.service.js';
 import { NudgesService } from './nudges.service.js';
 
 const settingsBody = z.object({ muted: z.boolean() });
@@ -36,5 +37,5 @@ export class NudgesController {
   }
 }
 
-@Module({ imports: [SignalsModule, NotificationsModule], controllers: [NudgesController], providers: [NudgesService] })
+@Module({ imports: [SignalsModule, NotificationsModule], controllers: [NudgesController], providers: [NudgesService, MealPushService] })
 export class NudgesModule {}

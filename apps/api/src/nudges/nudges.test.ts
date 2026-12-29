@@ -32,7 +32,7 @@ function make(opts: { nudge?: Nudge | null; on?: string[] } = {}) {
     } as never,
     { isOn: async (key: string) => (opts.on ?? ['nudges']).includes(key) } as unknown as FlagsService,
     { json: async (_m: string, path: string, o: { body: unknown }) => { asked.push({ path, body: o.body, flags: requestContext()?.flags }); return { nudge: opts.nudge === undefined ? { kind: 'tonight_plan', title: "Tonight's plan is Kosha Mangsho", body: 'Still on?', route: '/kitchen-circle' } : opts.nudge }; } } as unknown as IntelligenceService,
-    { create: async (n: Record<string, unknown>) => { created.push(n); return 'n1'; } } as unknown as NotificationsService,
+    { pushOnly: async (n: Record<string, unknown>) => { created.push(n); return 'sent'; } } as unknown as NotificationsService,
     { track: async () => true } as unknown as AnalyticsService,
   );
   return { service, created, asked };
@@ -44,6 +44,7 @@ test('a due nudge is delivered once per IST day, with tonight and the forwarded 
   assert.equal(await service.nudgeOne('u1', NOW), false);  // already nudged today
   assert.equal(created.length, 1);
   assert.deepEqual(created[0].data, { route: '/kitchen-circle', kind: 'tonight_plan' });
+  assert.equal(created[0].channelId, 'meal_picks'); // push only, on the app's meal channel
   assert.deepEqual(asked[0].body, { tonight: { title: 'Kosha Mangsho', minutes: 90, weekday: 2 } });
   assert.deepEqual(asked[0].flags, ['cross_mode_memory']);
 });
@@ -61,4 +62,11 @@ test('a tick goes through active people', async () => {
 
 test('istDay is the IST date and Monday-first weekday', () => {
   assert.deepEqual(istDay(new Date('2026-12-06T19:00:00Z')), { date: '2026-12-07', weekday: 0 }); // 00:30 Monday IST
+});
+
+test('an evening meal pick already sent today means no Haldi nudge as well', async () => {
+  const { service, created } = make();
+  await (service as unknown as { redis: { set: (k: string, v: string) => Promise<unknown> } }).redis.set('push:u1:2026-12-09:evening', 'meal_evening');
+  assert.equal(await service.nudgeOne('u1', NOW), false);
+  assert.equal(created.length, 0);
 });
