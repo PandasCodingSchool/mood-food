@@ -128,6 +128,10 @@ def _handle_veto(user_id: str, signal_id: int, payload: dict, context: dict) -> 
     elif reason == "too_pricey":
         tradeoffs.adjust_theta(user_id, "price", 0.25, context)
     else:  # not_feeling_it -> mood mismatch, tiny negative mood-map obs
+        # ...and that dish stays down for a while (learning/exposure), so it doesn't come straight back.
+        from app.learning import exposure
+
+        exposure.record_veto(user_id, payload.get("dish_id"), str(context.get("server_ts", ""))[:10])
         archetype = mood_map.archetype_of_dish_id(payload.get("dish_id"))
         if archetype:
             key = mood_map.mood_key(context.get("energy"), context.get("stress"))

@@ -369,6 +369,14 @@ def build_scored_shortlist(
     from app.brain.scoring import dish_scores
 
     brain = dish_scores(user_id, ctx, pool)  # {} without order history
+    # Variety for a known user (learning/exposure): picks shown day after day without being chosen slide down,
+    # vetoed dishes stay down for a while, and near ties shuffle per day instead of falling to catalog order.
+    from app.learning import exposure
+
+    slot = ctx.situational.time_of_day if ctx.situational else None
+    shown = exposure.exposure_penalties(user_id)
+    vetoed = exposure.veto_penalties(user_id)
+    shuffle = exposure.variety(user_id, [d.id for d in pool], slot)
     scored: list[ScoredDish] = []
     for d in pool:
         parts = score_breakdown(d, ctx, pulls)
@@ -376,7 +384,17 @@ def build_scored_shortlist(
             parts["taste"] = round(12.0 * retrieval[d.id], 3)
         if brain.get(d.id):
             parts["brain"] = brain[d.id]
+        if shown.get(d.id):
+            parts["exposure"] = shown[d.id]
+        if vetoed.get(d.id):
+            parts["vetoed"] = vetoed[d.id]
+        if shuffle.get(d.id):
+            parts["variety"] = shuffle[d.id]
         scored.append(ScoredDish(d, sum(parts.values()), parts))
+    if shown or vetoed:
+        from app.lab import trace
+
+        trace.emit("shortlist.variety", exposure=shown, vetoed=sorted(vetoed), slot=slot)
     scored.sort(key=lambda s: s.total, reverse=True)
     # Prefer enough candidates for live matching + ranking.
     target = max(size, config.count * 4)
