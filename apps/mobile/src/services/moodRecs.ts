@@ -1,13 +1,7 @@
 import type { Mood } from '@moodfood/tokens';
 import type { QuizResults, Recommendation, RecommendationResponse } from '../types';
-import {
-  fetchAddresses,
-  fetchRecommendations,
-  getSavedAddressId,
-  isSwiggyLive,
-  saveAddressId,
-  saveLastRecommendation,
-} from './aiRecommendations';
+import { resolveAddressId as currentAddressId } from './address';
+import { fetchRecommendations, getSavedAddressId, isSwiggyLive, saveLastRecommendation } from './aiRecommendations';
 import { enrichAlternatives, enrichRecommendations } from './swiggy';
 
 // Home and "Your matches" show the same mood-driven picks. One cached request
@@ -26,16 +20,10 @@ export function moodQuery(mood: Mood): QuizResults {
   return { mood, craving: 'comfort', budget: 'medium', preference: 'both' };
 }
 
+/** The current delivery address (services/address); without live Swiggy only an already chosen one. */
 export async function resolveAddressId(): Promise<string | undefined> {
-  let addressId = await getSavedAddressId();
-  if (isSwiggyLive() && !addressId) {
-    const addresses = await fetchAddresses();
-    if (addresses.length > 0) {
-      addressId = addresses[0].id;
-      await saveAddressId(addressId);
-    }
-  }
-  return addressId || undefined;
+  if (!isSwiggyLive()) return (await getSavedAddressId()) || undefined;
+  return currentAddressId();
 }
 
 /** Healthier/budget swaps are matched in the background so they never delay first paint. */
@@ -61,8 +49,7 @@ function streamAlternatives(res: RecommendationResponse, addressId: string, key:
   });
 }
 
-async function load(query: QuizResults, refresh: boolean): Promise<RecommendationResponse> {
-  const addressId = await resolveAddressId();
+async function load(query: QuizResults, refresh: boolean, addressId: string | undefined): Promise<RecommendationResponse> {
   let res = await fetchRecommendations(query, null, refresh, addressId);
   // If the backend didn't embed live matches, attach them directly.
   const hasLive = res.swiggy_matches && Object.keys(res.swiggy_matches).length > 0;
@@ -82,7 +69,7 @@ async function load(query: QuizResults, refresh: boolean): Promise<Recommendatio
     }
   }
   if (res.recommendations[0]) void saveLastRecommendation(res.recommendations[0]);
-  return Object.assign(res, { _addressId: addressId });
+  return res;
 }
 
 export async function getMoodRecommendations(
@@ -90,12 +77,13 @@ export async function getMoodRecommendations(
   opts: { refresh?: boolean; query?: QuizResults } = {},
 ): Promise<RecommendationResponse> {
   const query = opts.query ?? moodQuery(mood);
-  const key = `${new Date().toDateString()}|${JSON.stringify(query)}`;
+  // Keyed by address too: another address means other restaurants, so other live picks.
+  const addressId = await resolveAddressId().catch(() => undefined);
+  const key = `${new Date().toDateString()}|${addressId ?? ''}|${JSON.stringify(query)}`;
   if (!opts.refresh && cache?.key === key) return cache.res;
   if (!opts.refresh && inflight?.key === key) return inflight.promise;
-  const promise = load(query, !!opts.refresh).then((res) => {
+  const promise = load(query, !!opts.refresh, addressId).then((res) => {
     cache = { key, res };
-    const addressId = (res as RecommendationResponse & { _addressId?: string })._addressId;
     if (isSwiggyLive() && addressId) streamAlternatives(res, addressId, key);
     return res;
   });

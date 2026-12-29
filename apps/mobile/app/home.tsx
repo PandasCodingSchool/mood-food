@@ -7,7 +7,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { WEATHER_SPECS, palette, space } from '@moodfood/tokens';
 import { Button, Icon, IconButton, IconTile, Screen, SectionHeader, Surface, Text, useTheme, useToast, type IconName } from '@moodfood/ui';
-import { AppTabBar, ErrorBlock, LoadingBlock, LogoPill, PoweredBySwiggy } from '../src/components/v2';
+import { AddressRow, AddressSheet, AppTabBar, ErrorBlock, LoadingBlock, LogoPill, PoweredBySwiggy } from '../src/components/v2';
 import { kitchenCircleEnabled } from '../src/features/kitchen-circle/api';
 import { ModeSwitch } from '../src/features/kitchen-circle/components';
 import { HeroPick, QuickChip, RailCard } from '../src/components/v2/RecCards';
@@ -19,6 +19,7 @@ import { GAMES } from '../src/constants/games';
 import { MOOD_COPY, TIME_COPY, WEATHER_COPY } from '../src/constants/copy';
 import { useLiveMood } from '../src/context/LiveMood';
 import { getActiveOrder, isTerminal, type ActiveOrder } from '../src/services/activeOrder';
+import { onAddressChange, useCurrentAddress, type SwiggyAddress } from '../src/services/address';
 import { fetchCurrentUser } from '../src/services/auth';
 import { fetchBrain, fetchSuggestions, refreshHistory, unseenHouseEvent, type Brain, type Suggestions } from '../src/services/brain';
 import { hasCheckedInToday } from '../src/services/moodState';
@@ -65,8 +66,35 @@ export default function HomeScreen() {
   useEffect(() => { void kitchenCircleEnabled().then(setKcEnabled); }, []);
   // Top bar as it was last shown, until the live values land; hidden for the moment the cache takes to read.
   const [cached, setCached] = useState<HomeHeader | null>(null);
+  const [linked, setLinked] = useState<boolean | null>(null);
   useEffect(() => { void readHomeHeader().then(setCached); }, []);
   useEffect(() => { if (temperature != null) void writeHomeHeader({ temperature }); }, [temperature]);
+
+  // Where it delivers: shown under the bar (last time's until Swiggy answers), changed from the sheet.
+  const swiggyOn = linked ?? cached?.linked ?? false;
+  const { address: liveAddress, addresses, loading: addressLoading, refresh: refreshAddresses, select: selectAddress } = useCurrentAddress(swiggyOn);
+  const [addressOpen, setAddressOpen] = useState(false);
+  const [addressRefreshing, setAddressRefreshing] = useState(false);
+  const [recsKey, setRecsKey] = useState(0);
+  useEffect(() => { if (liveAddress) void writeHomeHeader({ address: liveAddress }); }, [liveAddress]);
+  const shownAddress = liveAddress ?? (addressLoading ? cached?.address ?? null : null);
+
+  // "Suggested for you" for the current address, capped so a slow brain falls back to the mood picks.
+  const suggestRun = useRef(0);
+  const loadSuggested = useCallback((isCancelled: () => boolean) => {
+    const run = ++suggestRun.current;
+    void Promise.race([
+      resolveAddressId()
+        .catch(() => undefined)
+        .then((addressId) => fetchSuggestions({ addressId })),
+      new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), SUGGEST_WAIT_MS)),
+    ]).then((sug) => {
+      if (isCancelled() || run !== suggestRun.current) return;
+      // A timeout keeps whatever was showing; a real answer (even "none") replaces it.
+      if (sug !== 'timeout') setSuggested(sug?.recommendations.length ? sug : null);
+      setSuggestDone(true);
+    });
+  }, []);
 
   useEffect(() => {
     trackEvent('landing_page_viewed');
@@ -74,7 +102,8 @@ export default function HomeScreen() {
       .then((u) => {
         const first = u?.name?.split(' ')[0] ?? null;
         setName(first);
-        void writeHomeHeader({ name: first });
+        setLinked(!!u?.swiggyLinked);
+        void writeHomeHeader({ name: first, linked: !!u?.swiggyLinked });
         if (u?.swiggyLinked) void refreshHistory(); // new orders before they leave Swiggy's short window
       })
       .catch(() => {});
@@ -95,17 +124,7 @@ export default function HomeScreen() {
           return;
         }
         // Started before the other loads (it decides the hero); capped so a slow brain falls back to mood picks.
-        void Promise.race([
-          resolveAddressId()
-            .catch(() => undefined)
-            .then((addressId) => fetchSuggestions({ addressId })),
-          new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), SUGGEST_WAIT_MS)),
-        ]).then((sug) => {
-          if (cancelled) return;
-          // A timeout keeps whatever was showing; a real answer (even "none") replaces it.
-          if (sug !== 'timeout') setSuggested(sug?.recommendations.length ? sug : null);
-          setSuggestDone(true);
-        });
+        loadSuggested(() => cancelled);
         const [learned, s, notifs, b] = await Promise.all([
           fetchLearnedProfile().catch(() => null),
           fetchStreak().catch(() => 0),
@@ -128,8 +147,25 @@ export default function HomeScreen() {
       return () => {
         cancelled = true;
       };
-    }, [router]),
+    }, [router, loadSuggested]),
   );
+
+  // Delivery address changed (here or at checkout): new restaurants, so new live picks (both caches key on it).
+  useEffect(() => onAddressChange((a) => {
+    if (a) void writeHomeHeader({ address: a });
+    setSuggested(null);
+    setSuggestDone(false);
+    loadSuggested(() => false);
+    loadedFor.current = null;
+    setRecs(null);
+    setRecsKey((k) => k + 1);
+  }), [loadSuggested]);
+  const onAddressPicked = (a: SwiggyAddress) => {
+    setAddressOpen(false);
+    if (a.id === liveAddress?.id) return;
+    trackEvent('address_changed', { from: 'home' });
+    void selectAddress(a); // saves first, then tells the listener above
+  };
 
   const loadRecs = useCallback(async () => {
     setRecsError(null);
@@ -145,7 +181,7 @@ export default function HomeScreen() {
     loadedFor.current = mood;
     setRecs(null);
     void loadRecs();
-  }, [mood, loadRecs]);
+  }, [mood, loadRecs, recsKey]);
 
   const t = TIME_COPY[time];
   const w = WEATHER_SPECS[weather];
@@ -205,6 +241,15 @@ export default function HomeScreen() {
             </Text>
           </Pressable>
         </View>
+
+        {swiggyOn ? (
+          <AddressRow address={shownAddress} loading={addressLoading} onPress={() => setAddressOpen(true)} style={{ marginTop: 10 }} />
+        ) : linked === false ? (
+          <Pressable onPress={() => router.push('/swiggy-connect')} accessibilityRole="button" style={{ marginHorizontal: space.gutter, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 }}>
+            <Icon name="location_on" size={18} tone="accText" />
+            <Text variant="caption13" tone="accText" style={{ fontFamily: 'Geist_500Medium' }}>Connect Swiggy to order to your address</Text>
+          </Pressable>
+        ) : null}
 
         {liveOrder ? <LiveOrderBanner order={liveOrder} onPress={() => router.push({ pathname: '/order/track', params: { orderId: liveOrder.orderId } })} /> : null}
 
@@ -333,6 +378,15 @@ export default function HomeScreen() {
         <TwinTasteSection />
         <PoweredBySwiggy style={{ paddingTop: 28 }} />
       </Screen>
+      <AddressSheet
+        visible={addressOpen}
+        addresses={addresses}
+        currentId={liveAddress?.id}
+        onSelect={onAddressPicked}
+        onClose={() => setAddressOpen(false)}
+        refreshing={addressRefreshing}
+        onRefresh={() => { setAddressRefreshing(true); void refreshAddresses().finally(() => setAddressRefreshing(false)); }}
+      />
     </View>
   );
 }

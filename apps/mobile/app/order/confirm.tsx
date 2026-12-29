@@ -4,13 +4,14 @@
 // Params: restaurantId, restaurantName, addressId, etaMin?, and dishId/dishName
 // of the recommendation that led here (for signals).
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Image, Linking, Modal, Platform, Pressable, TextInput, View } from 'react-native';
+import { Image, Linking, Platform, Pressable, TextInput, View } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette, space } from '@moodfood/tokens';
 import { Button, Icon, Radio, Screen, Surface, Text, useTheme } from '@moodfood/ui';
-import { BottomBar, LoadingBlock, PoweredBySwiggy, TopBar } from '../../src/components/v2';
+import { AddressSheet, BottomBar, LoadingBlock, PoweredBySwiggy, TopBar } from '../../src/components/v2';
+import { trackEvent } from '../../src/utils/analytics';
 import { WEATHER_COPY } from '../../src/constants/copy';
 import { useLiveMood } from '../../src/context/LiveMood';
 import { dishGradient } from '../../src/utils/dishVisuals';
@@ -18,12 +19,8 @@ import { saveOrder } from '../../src/services/history';
 import { saveActiveOrder } from '../../src/services/activeOrder';
 import { logSignal } from '../../src/services/signals';
 import { bumpQuestProgress } from '../../src/services/quests';
-import {
-  getSavedAddressId,
-  saveAddressId,
-  fetchAddresses,
-  type SwiggyAddress,
-} from '../../src/services/aiRecommendations';
+import { getSavedAddressId, saveAddressId } from '../../src/services/aiRecommendations';
+import { listAddresses, setCurrentAddress, type SwiggyAddress } from '../../src/services/address';
 import { openSwiggyApp } from '../../src/services/swiggy';
 import {
   getCart,
@@ -121,7 +118,7 @@ export default function OrderConfirmScreen() {
 
   useEffect(() => {
     (async () => {
-      const list = await fetchAddresses();
+      const list = await listAddresses();
       setAddresses(list);
       let addrId = addressId || (await getSavedAddressId());
       if (!addrId && list.length > 0) {
@@ -143,11 +140,18 @@ export default function OrderConfirmScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleSelectAddress = async (id: string) => {
+  const handleSelectAddress = async (a: SwiggyAddress) => {
     setAddressPickerOpen(false);
-    setAddressId(id);
-    await saveAddressId(id);
-    await loadCartFor(id);
+    if (a.id === addressId) return;
+    trackEvent('address_changed', { from: 'checkout' });
+    setAddressId(a.id);
+    await setCurrentAddress(a); // Home and the other screens follow
+    await loadCartFor(a.id);
+  };
+  const [addressRefreshing, setAddressRefreshing] = useState(false);
+  const refreshAddresses = async () => {
+    setAddressRefreshing(true);
+    setAddresses(await listAddresses({ refresh: true }).finally(() => setAddressRefreshing(false)));
   };
 
   const handleApplyCoupon = async (raw: string) => {
@@ -282,7 +286,7 @@ export default function OrderConfirmScreen() {
                 <Text variant="bodyStrong15">{selectedAddress?.label || 'Delivery address'}</Text>
                 <Text variant="caption12" tone="ink2" style={{ marginTop: 3 }}>{selectedAddress?.line || (addressId ? 'Saved Swiggy address' : 'No address linked yet')}</Text>
               </View>
-              {addresses.length > 1 ? (
+              {addresses.length > 0 ? (
                 <Pressable onPress={() => setAddressPickerOpen(true)} hitSlop={10} accessibilityRole="button">
                   <Text variant="button13" tone="accText">Change</Text>
                 </Pressable>
@@ -470,23 +474,15 @@ export default function OrderConfirmScreen() {
         )}
       </BottomBar>
 
-      <Modal visible={addressPickerOpen} transparent animationType="slide" onRequestClose={() => setAddressPickerOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={() => setAddressPickerOpen(false)} accessibilityLabel="Close address picker" />
-        <Surface kind="solid" radius={28} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 24 + safeBottom, gap: 8, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }}>
-          <Text variant="title19" style={{ marginBottom: 6 }}>Deliver to</Text>
-          {addresses.map((a) => (
-            <Pressable key={a.id} onPress={() => handleSelectAddress(a.id)} accessibilityRole="radio" accessibilityState={{ selected: a.id === addressId }}>
-              <Surface kind="tint" radius={18} style={{ padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodyStrong14">{a.label}</Text>
-                  <Text variant="caption12" tone="ink2" numberOfLines={2} style={{ marginTop: 2 }}>{a.line}</Text>
-                </View>
-                <Radio selected={a.id === addressId} />
-              </Surface>
-            </Pressable>
-          ))}
-        </Surface>
-      </Modal>
+      <AddressSheet
+        visible={addressPickerOpen}
+        addresses={addresses}
+        currentId={addressId}
+        onSelect={(a) => void handleSelectAddress(a)}
+        onClose={() => setAddressPickerOpen(false)}
+        onRefresh={() => void refreshAddresses()}
+        refreshing={addressRefreshing}
+      />
     </View>
   );
 }
