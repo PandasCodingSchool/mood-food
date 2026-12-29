@@ -55,3 +55,37 @@ export async function setNudgesMuted(muted: boolean): Promise<boolean> {
     return false;
   }
 }
+
+/** Automatic push settings (the API keeps them; times are IST quarter hours like "08:30"). */
+export interface NotificationPrefs {
+  enabled: boolean;
+  morning: { on: boolean; time: string };
+  evening: { on: boolean; time: string };
+  checkinReminder: boolean;
+  streak: boolean;
+}
+export type NotificationPrefsPatch = Partial<Omit<NotificationPrefs, 'morning' | 'evening'>> & {
+  morning?: Partial<NotificationPrefs['morning']>;
+  evening?: Partial<NotificationPrefs['evening']>;
+};
+
+export async function getNotificationPrefs(): Promise<NotificationPrefs | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/user/notifications/prefs`, { headers: await getHeaders() });
+    if (!res.ok) return null;
+    return ((await res.json()) as { prefs: NotificationPrefs }).prefs;
+  } catch {
+    return null;
+  }
+}
+
+/** The saved prefs after the change, or null when it didn't save. */
+export async function setNotificationPrefs(patch: NotificationPrefsPatch): Promise<NotificationPrefs | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/user/notifications/prefs`, { method: 'PUT', headers: await getHeaders(), body: JSON.stringify(patch) });
+    if (!res.ok) return null;
+    return ((await res.json()) as { prefs: NotificationPrefs }).prefs;
+  } catch {
+    return null;
+  }
+}

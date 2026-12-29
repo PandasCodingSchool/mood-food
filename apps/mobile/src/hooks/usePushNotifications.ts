@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { registerForPushNotificationsAsync } from '../services/pushNotifications';
+import { trackEvent } from '../utils/analytics';
 
 // Where a tapped notification opens, by the `type` the API puts in its data.
 const ROUTES: Record<string, Href> = {
@@ -11,9 +12,10 @@ const ROUTES: Record<string, Href> = {
 };
 
 function openFor(data: Record<string, unknown> | undefined) {
-  // A nudge carries its own in-app route (decided by the server from a fixed set).
+  // A nudge (Haldi's, or a meal pick / reminder) carries its own in-app route, decided by the server.
   const own = data?.type === 'nudge' && typeof data.route === 'string' && data.route.startsWith('/') ? (data.route as Href) : null;
   const route = own ?? ROUTES[String(data?.type ?? '')] ?? '/notifications';
+  if (data?.type === 'nudge') trackEvent('push_opened', { kind: typeof data.kind === 'string' ? data.kind : null, slot: typeof data.slot === 'string' ? data.slot : null });
   try {
     router.push(route);
   } catch {

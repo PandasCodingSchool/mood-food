@@ -51,7 +51,9 @@ Existing names are kept. "Planned" events are in the PRD and get added with thei
 | | `data_exported` | API (server, counts only) | live |
 | Your Food | `your_food_viewed`, `journal_viewed`, `mood_day_deleted`, `mood_history_deleted` (API, counts only) · `recap_shared` (mobile) | API (server) / mobile | live behind `your_food` / `mood_journal` |
 | Nudges | `nudge_sent`, `nudge_muted` | API (server) | live behind `nudges` |
-| | `nudge_opened`, `nudge_dismissed` | mobile | planned |
+| Push | `push_sent` (with `slot`: morning / evening / streak, `kind`, `result`: sent / no_token / failed) | API (server) | live behind `meal_push` |
+| | `push_opened` (with `kind`, `slot`), `push_optin_answered` (with `granted`, `from`) | mobile | live |
+| | `nudge_dismissed` | mobile | planned |
 
 Every event the API and the app send must be listed here: `apps/api/src/misc/analytics-contract.test.ts` checks names,
 the `object_action` shape and that no event carries personal-data properties.

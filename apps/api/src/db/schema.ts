@@ -44,6 +44,8 @@ export const users = pgTable('users', {
   automationPref: varchar('automation_pref', { length: 50 }).notNull().default('balanced'),
   comfortAnchors: jsonb('comfort_anchors').$type<Array<{ food: string; trigger?: string }>>(),
   pushToken: text('push_token'),
+  /** Automatic push settings (notifications/notification-prefs.ts); null = the defaults. */
+  notificationPrefs: jsonb('notification_prefs').$type<Record<string, unknown>>(),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
