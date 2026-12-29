@@ -171,6 +171,9 @@ export default function RestaurantMenuScreen() {
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const total = Object.entries(cart).reduce((a, [id, q]) => a + (choices[id]?.unitPrice ?? allItems[id]?.price ?? 0) * q, 0);
 
+  const mainId = Object.entries(cart).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const mainItem = mainId ? allItems[mainId] : undefined;
+
   const toCheckout = async () => {
     if (openingCheckout) return;
     setOpeningCheckout(true);
@@ -192,6 +195,9 @@ export default function RestaurantMenuScreen() {
         etaMin: menu?.restaurant?.etaMin != null ? String(menu.restaurant.etaMin) : '',
         dishId: params.dishId || '',
         dishName: params.dishName || '',
+        // The main dish (most in the cart) for the order's history row: its photo and its menu item for "order again".
+        menuItemId: mainItem?.id ?? '',
+        imageUrl: mainItem?.imageUrl ?? '',
       },
     });
   };

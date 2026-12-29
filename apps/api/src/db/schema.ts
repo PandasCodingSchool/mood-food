@@ -525,6 +525,8 @@ export const orderHistory = pgTable(
     restaurantId: varchar('restaurant_id', { length: 255 }),
     menuItemId: varchar('menu_item_id', { length: 255 }),
     addressId: varchar('address_id', { length: 255 }),
+    /** Dish photo at the time it was ordered or saved (Swiggy/catalog URL); null for older rows. */
+    imageUrl: text('image_url'),
     createdAt: createdAt(),
   },
   (t) => [index('idx_order_history_user').on(t.userId, t.createdAt)],

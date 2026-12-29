@@ -22,6 +22,7 @@ import { getActiveOrder, isTerminal, type ActiveOrder } from '../src/services/ac
 import { fetchCurrentUser } from '../src/services/auth';
 import { fetchBrain, fetchSuggestions, refreshHistory, unseenHouseEvent, type Brain, type Suggestions } from '../src/services/brain';
 import { hasCheckedInToday } from '../src/services/moodState';
+import { readHomeHeader, writeHomeHeader, type HomeHeader } from '../src/services/homeHeaderCache';
 import { getMoodRecommendations, resolveAddressId } from '../src/services/moodRecs';
 import { fetchNotifications } from '../src/services/notifications';
 import { markNostalgiaPromptShown, shouldShowNostalgiaPrompt } from '../src/services/nostalgiaGate';
@@ -62,12 +63,18 @@ export default function HomeScreen() {
   // KitchenCircle can be switched off server-side; then MoodFood shows no switch at all.
   const [kcEnabled, setKcEnabled] = useState(false);
   useEffect(() => { void kitchenCircleEnabled().then(setKcEnabled); }, []);
+  // Top bar as it was last shown, until the live values land; hidden for the moment the cache takes to read.
+  const [cached, setCached] = useState<HomeHeader | null>(null);
+  useEffect(() => { void readHomeHeader().then(setCached); }, []);
+  useEffect(() => { if (temperature != null) void writeHomeHeader({ temperature }); }, [temperature]);
 
   useEffect(() => {
     trackEvent('landing_page_viewed');
     fetchCurrentUser()
       .then((u) => {
-        setName(u?.name?.split(' ')[0] ?? null);
+        const first = u?.name?.split(' ')[0] ?? null;
+        setName(first);
+        void writeHomeHeader({ name: first });
         if (u?.swiggyLinked) void refreshHistory(); // new orders before they leave Swiggy's short window
       })
       .catch(() => {});
@@ -114,6 +121,8 @@ export default function HomeScreen() {
         }
         setStreak(s);
         setUnread(notifs.unreadCount || 0);
+        const sorted = b?.house?.status === 'sorted' ? b.house.house_info : null;
+        void writeHomeHeader({ unread: notifs.unreadCount || 0, ...(b ? { house: sorted ? { name: sorted.name, crest: sorted.crest } : null } : {}) });
         if (await shouldShowNostalgiaPrompt()) setShowNostalgia(true);
       })();
       return () => {
@@ -146,7 +155,11 @@ export default function HomeScreen() {
   const topV = top ? recView(top) : null;
   const reasonFor = (r: (typeof list)[number]) => (suggested && r.dish?.id ? suggested.reasons[r.dish.id] : undefined);
   const momentLabel = suggested ? `${suggested.daytype} ${suggested.slot.replace('_', ' ')}` : null;
-  const house = brain?.house?.status === 'sorted' ? brain.house.house_info : null;
+  // Until the brain answers, keep last time's badge (a failed fetch also keeps it rather than flashing it away).
+  const house = brain ? (brain.house?.status === 'sorted' ? brain.house.house_info : null) : (cached?.house ?? null);
+  const shownName = name ?? cached?.name ?? null;
+  const shownUnread = brain ? unread : Math.max(unread, cached?.unread ?? 0);
+  const shownTemp = temperature ?? cached?.temperature ?? null;
   const games = allGames ? GAMES : GAMES.slice(0, 4);
   const openGame = (g: (typeof GAMES)[number]) => (g.comingSoon ? toast(`${g.title} is coming soon`) : router.push(g.route as never));
 
@@ -161,12 +174,12 @@ export default function HomeScreen() {
     <View style={{ flex: 1 }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Screen withTabBar overlay={<AppTabBar />}>
-        <View style={{ paddingHorizontal: space.gutter, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ paddingHorizontal: space.gutter, paddingTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: cached ? 1 : 0 }}>
           <LogoPill />
-          <Surface radius={20} style={{ height: 40, paddingLeft: 10, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Surface radius={20} style={{ height: 40, minWidth: 96, paddingLeft: 10, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Icon name={w.icon as IconName} size={19} tone="accText" />
             <Text variant="caption13" style={{ fontFamily: 'Geist_500Medium' }}>
-              {temperature != null ? `${Math.round(temperature)}° · ${w.label}` : w.label}
+              {shownTemp != null ? `${Math.round(shownTemp)}° · ${w.label}` : w.label}
             </Text>
           </Surface>
           {house ? (
@@ -180,7 +193,7 @@ export default function HomeScreen() {
               <Text variant="caption13" numberOfLines={1} style={{ fontFamily: 'Geist_500Medium', maxWidth: 110 }}>{house.name}</Text>
             </Pressable>
           ) : null}
-          <IconButton icon="notifications" label={unread ? `Notifications, ${unread} unread` : 'Notifications'} size={40} badge={unread > 0} style={{ marginLeft: 'auto' }} onPress={() => router.push('/notifications')} />
+          <IconButton icon="notifications" label={shownUnread ? `Notifications, ${shownUnread} unread` : 'Notifications'} size={40} badge={shownUnread > 0} style={{ marginLeft: 'auto' }} onPress={() => router.push('/notifications')} />
           <Pressable
             onPress={() => router.replace('/profile')}
             accessibilityRole="button"
@@ -188,7 +201,7 @@ export default function HomeScreen() {
             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.acc, alignItems: 'center', justifyContent: 'center' }}
           >
             <Text variant="bodyStrong15" style={{ fontFamily: 'BricolageGrotesque_700Bold' }} color={colors.onAcc}>
-              {(name?.[0] ?? '·').toUpperCase()}
+              {(shownName?.[0] ?? '·').toUpperCase()}
             </Text>
           </Pressable>
         </View>
@@ -198,7 +211,7 @@ export default function HomeScreen() {
         {kcEnabled ? <ModeSwitch value="moodfood" onChange={() => router.push('/kitchen-circle' as never)} style={{ paddingHorizontal: space.gutter, paddingTop: 18 }} /> : null}
 
         <View style={{ paddingHorizontal: space.page, paddingTop: 18 }}>
-          <Text variant="body15" tone="ink2">{t.greet(name)}</Text>
+          <Text variant="body15" tone="ink2">{t.greet(shownName)}</Text>
           <Text variant="display40" style={{ marginTop: 6 }} accessibilityRole="header">{t.hero}</Text>
           <Pressable
             onPress={() => router.push({ pathname: '/mood-checkin', params: { next: '/home' } })}
