@@ -92,7 +92,7 @@ function toDate(iso?: string | null): Date | null {
 /** Pure: the swiggy_orders rows, `order` signals and order_history rows an import produces. */
 export function planImport(orders: HistoryOrder[]) {
   const signalsOut: IncomingSignal[] = [];
-  const history: Array<{ swiggyOrderId: string; dishName: string; restaurantId: string | null; priceInr: number; createdAt: Date | null }> = [];
+  const history: Array<{ swiggyOrderId: string; dishName: string; restaurantId: string | null; priceInr: number; imageUrl: string | null; createdAt: Date | null }> = [];
   const orderRows = orders.map((o) => {
     const when = toDate(o.ordered_at);
     o.items.forEach((item, idx) => {
@@ -127,6 +127,8 @@ export function planImport(orders: HistoryOrder[]) {
           dishName: item.dish_name ?? item.name,
           restaurantId: o.restaurant_id ?? null,
           priceInr: Math.round(item.price ?? 0),
+          // Swiggy's own item photo (intelligence keeps only https URLs).
+          imageUrl: item.image_url?.startsWith('https://') ? item.image_url : null,
           createdAt: when,
         });
       }
@@ -283,7 +285,7 @@ export class SwiggyHistoryService implements OnApplicationBootstrap, OnModuleDes
       const ids = [...new Set(history.map((r) => r.swiggyOrderId))];
       const existing = ids.length
         ? await this.db
-            .select({ id: orderHistory.swiggyOrderId, dish: orderHistory.dishName })
+            .select({ rowId: orderHistory.id, id: orderHistory.swiggyOrderId, dish: orderHistory.dishName, imageUrl: orderHistory.imageUrl })
             .from(orderHistory)
             .where(and(eq(orderHistory.userId, userId), inArray(orderHistory.swiggyOrderId, ids)))
         : [];
@@ -299,9 +301,16 @@ export class SwiggyHistoryService implements OnApplicationBootstrap, OnModuleDes
             via: 'swiggy_history',
             swiggyOrderId: r.swiggyOrderId,
             restaurantId: r.restaurantId,
+            imageUrl: r.imageUrl,
             ...(r.createdAt && { createdAt: r.createdAt }),
           })),
         );
+      }
+      // Rows imported before photos were kept get theirs the next time Swiggy still lists the order.
+      const photo = new Map(history.filter((r) => r.imageUrl).map((r) => [`${r.swiggyOrderId}|${r.dishName}`, r.imageUrl!]));
+      for (const e of existing) {
+        const url = !e.imageUrl ? photo.get(`${e.id}|${e.dish}`) : undefined;
+        if (url) await this.db.update(orderHistory).set({ imageUrl: url }).where(eq(orderHistory.id, e.rowId));
       }
       this.log.log(`imported ${res.orders.length} new Swiggy orders → ${batch.length} item signals for ${userId}`);
       return { orders: res.orders.length, dishes: batch.length };

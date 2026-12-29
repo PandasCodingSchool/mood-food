@@ -35,6 +35,7 @@ export async function clearSessionId(): Promise<void> {
   await SecureStore.deleteItem(SESSION_KEY);
   await SecureStore.deleteItem(SESSION_EXPIRY_KEY);
   void import("./pushNotifications").then((m) => m.forgetPushRegistration()).catch(() => undefined);
+  void import("./homeHeaderCache").then((m) => m.clearHomeHeader()).catch(() => undefined);
 }
 
 export async function isSessionValid(): Promise<boolean> {

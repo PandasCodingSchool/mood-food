@@ -64,6 +64,8 @@ export default function OrderConfirmScreen() {
     etaMin?: string;
     dishId?: string;
     dishName?: string;
+    menuItemId?: string;
+    imageUrl?: string;
   }>();
   const { bottom: safeBottom } = useSafeAreaInsets();
   const { colors: c, dark } = useTheme();
@@ -190,6 +192,8 @@ export default function OrderConfirmScreen() {
         saved: false,
         swiggyOrderId: orderId || undefined,
         restaurantId: restaurantId || undefined,
+        menuItemId: params.menuItemId || undefined,
+        imageUrl: params.imageUrl || undefined,
         addressId: addressId || undefined,
       });
     } catch {

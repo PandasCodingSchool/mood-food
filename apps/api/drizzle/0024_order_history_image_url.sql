@@ -1,0 +1,1 @@
+ALTER TABLE "order_history" ADD COLUMN "image_url" text;

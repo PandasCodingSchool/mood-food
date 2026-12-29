@@ -169,6 +169,13 @@
       "when": 1796193742849,
       "tag": "0023_kitchen_circle_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798554454917,
+      "tag": "0024_order_history_image_url",
+      "breakpoints": true
     }
   ]
 }

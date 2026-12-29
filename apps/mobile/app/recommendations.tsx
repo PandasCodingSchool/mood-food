@@ -23,6 +23,7 @@ import { bumpQuestProgress } from '../src/services/quests';
 import { fetchUnderstandMeQuestions, logSignal } from '../src/services/signals';
 import type { QuizResults, Recommendation, RecommendationResponse, UnderstandMeQuestion } from '../src/types';
 import { trackEvent } from '../src/utils/analytics';
+import { resolveDishImage } from '../src/utils/dishVisuals';
 import { recView } from '../src/utils/recView';
 
 export default function RecommendationsScreen() {
@@ -112,6 +113,7 @@ export default function RecommendationsScreen() {
           dishName: rec.dish.name,
           cuisine: rec.dish.cuisine,
           priceInr: rec.practical_details?.estimated_price ?? undefined,
+          imageUrl: resolveDishImage(rec),
           ordered: false,
           saved: true,
         });

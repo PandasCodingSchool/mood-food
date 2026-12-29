@@ -75,7 +75,8 @@ export default function MealDetailScreen() {
       if (savedId) await toggleSaved(savedId, next);
       else
         setSavedId(
-          await saveOrder({ dishName: v.name, cuisine: v.cuisine, priceInr: v.price ?? undefined, ordered: false, saved: next }),
+          await saveOrder({ dishName: v.name, cuisine: v.cuisine, priceInr: v.price ?? undefined, imageUrl: v.imageUrl,
+            restaurantId: v.restaurantId ?? undefined, menuItemId: v.menuItemId ?? undefined, ordered: false, saved: next }),
         );
       toast(next ? 'Saved for later' : 'Removed from saved');
     } catch {

@@ -121,7 +121,9 @@ export async function fetchPendingPredictions(): Promise<PendingPrediction[]> {
 }
 
 /** Twin taste (3.7): dishes loved by taste neighbours, unseen by this user. */
-export async function fetchTwinTaste(): Promise<{ neighborCount: number; dishes: Array<{ dishId: string; dishName: string; lovedBy: number }> }> {
+export interface TwinDish { dishId: string; dishName: string; lovedBy: number; imageUrl: string | null }
+
+export async function fetchTwinTaste(): Promise<{ neighborCount: number; dishes: TwinDish[] }> {
   try {
     const headers = await getHeaders();
     const response = await fetch(`${API_BASE_URL}/signals/twin-taste`, { headers });
@@ -129,10 +131,11 @@ export async function fetchTwinTaste(): Promise<{ neighborCount: number; dishes:
     const data = await response.json();
     return {
       neighborCount: data?.neighbor_count ?? 0,
-      dishes: (data?.dishes ?? []).map((d: { dish_id: string; dish_name: string; loved_by: number }) => ({
+      dishes: (data?.dishes ?? []).map((d: { dish_id: string; dish_name: string; loved_by: number; image_url?: string | null }) => ({
         dishId: d.dish_id,
         dishName: d.dish_name,
         lovedBy: d.loved_by,
+        imageUrl: d.image_url ?? null,
       })),
     };
   } catch {

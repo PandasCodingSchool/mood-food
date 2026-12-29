@@ -14,11 +14,11 @@ const orders = [
     total: 649.5,
     items: [
       { name: 'Chicken Biryani', quantity: 2, price: 299, veg: false, dish_id: 'in_004', dish_name: 'Chicken Biryani', map_confidence: 1,
-        profile: { cuisine: 'south_indian', protein: 'chicken', form: 'rice_biryani' } },
+        image_url: 'https://media-assets.swiggy.com/biryani.jpg', profile: { cuisine: 'south_indian', protein: 'chicken', form: 'rice_biryani' } },
       { name: 'Mystery Platter', dish_id: null, profile: { cuisine: 'other', protein: 'none' } },
     ],
   },
-  { order_id: 'o2', ordered_at: 'not a date', items: [{ name: 'Dal Makhani', dish_id: 'in_002', dish_name: 'Dal Makhani' }] },
+  { order_id: 'o2', ordered_at: 'not a date', items: [{ name: 'Dal Makhani', dish_id: 'in_002', dish_name: 'Dal Makhani', image_url: 'http://insecure.example/dal.jpg' }] },
 ];
 
 test('every item becomes an order signal; mapped items keep the earlier dedupe key', () => {
@@ -41,6 +41,8 @@ test('swiggy_orders rows keep the whole order; order_history only mapped dishes'
   assert.ok(orderRows[0].orderedAt instanceof Date);
   assert.equal(orderRows[1].orderedAt, null);
   assert.deepEqual(history.map((r) => [r.swiggyOrderId, r.dishName, r.priceInr]), [['o1', 'Chicken Biryani', 299], ['o2', 'Dal Makhani', 0]]);
+  // Swiggy's https photo is kept for the history screen; anything else is dropped.
+  assert.deepEqual(history.map((r) => r.imageUrl), ['https://media-assets.swiggy.com/biryani.jpg', null]);
 });
 
 test('no personal fields are carried', () => {

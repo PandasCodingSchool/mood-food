@@ -12,6 +12,10 @@ export interface HistoryItem {
   gradientEnd: string;
   ordered: boolean;
   saved: boolean;
+  /** Dish photo saved with the row; null on rows from before photos were kept. */
+  imageUrl: string | null;
+  restaurantId: string | null;
+  menuItemId: string | null;
   createdAt: string;
 }
 
@@ -30,6 +34,7 @@ export interface SaveOrderPayload {
   restaurantId?: string;
   menuItemId?: string;
   addressId?: string;
+  imageUrl?: string | null;
 }
 
 export async function fetchHistory(tab: "all" | "ordered" | "saved" = "all"): Promise<HistoryItem[]> {

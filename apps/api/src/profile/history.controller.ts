@@ -13,7 +13,7 @@ const listQuery = z.object({
   offset: z.coerce.number().int().min(0).catch(0),
 });
 const id = z.string().max(255).nullish();
-const createBody = z.object({
+export const createBody = z.object({
   dishName: z.string({ error: 'dishName is required' }).trim().min(1, 'dishName is required').max(255),
   cuisine: z.string().max(100).nullish(),
   emoji: z.string().max(16).default('🍽️'),
@@ -28,6 +28,8 @@ const createBody = z.object({
   restaurantId: id,
   menuItemId: id,
   addressId: id,
+  // A bad or oversized photo URL is dropped, never a reason to lose the order.
+  imageUrl: z.url({ protocol: /^https?$/ }).max(2048).nullish().catch(null),
 });
 const patchBody = z.object({ saved: z.boolean({ error: 'saved (boolean) is required' }) });
 
