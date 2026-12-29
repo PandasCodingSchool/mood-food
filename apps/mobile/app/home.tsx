@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { WEATHER_SPECS, palette, space } from '@moodfood/tokens';
 import { Button, Icon, IconButton, IconTile, Screen, SectionHeader, Surface, Text, useTheme, useToast, type IconName } from '@moodfood/ui';
 import { AddressRow, AddressSheet, AppTabBar, ErrorBlock, LoadingBlock, LogoPill, PoweredBySwiggy } from '../src/components/v2';
+import { AskMoodFoodFab } from '../src/components/v2/AskMoodFoodFab';
 import { FloatingSearchBar, GlobalSearchBar } from '../src/components/v2/GlobalSearchBar';
 import { kitchenCircleEnabled } from '../src/features/kitchen-circle/api';
 import { ModeSwitch } from '../src/features/kitchen-circle/components';
@@ -215,7 +216,7 @@ export default function HomeScreen() {
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Screen
         withTabBar
-        overlay={<><FloatingSearchBar visible={floatSearch} from="home" /><AppTabBar /></>}
+        overlay={<><FloatingSearchBar visible={floatSearch} from="home" /><AskMoodFoodFab from="home" compact={floatSearch} /><AppTabBar /></>}
         scrollEventThrottle={32}
         onScroll={(e) => {
           const past = searchBottom.current > 0 && e.nativeEvent.contentOffset.y > searchBottom.current;
