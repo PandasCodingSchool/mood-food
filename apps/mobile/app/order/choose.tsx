@@ -6,7 +6,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { space } from '@moodfood/tokens';
 import { Button, Icon, Screen, Surface, Text, useTheme } from '@moodfood/ui';
-import { ErrorBlock, LoadingBlock, TopBar } from '../../src/components/v2';
+import { AddressRow, AddressSheet, ErrorBlock, LoadingBlock, TopBar } from '../../src/components/v2';
+import { onAddressChange, useCurrentAddress, type SwiggyAddress } from '../../src/services/address';
 import { fetchCurrentUser } from '../../src/services/auth';
 import { resolveAddressId } from '../../src/services/orderFlow';
 import { openSwiggyApp } from '../../src/services/swiggy';
@@ -40,6 +41,18 @@ export default function ChooseRestaurantScreen() {
     trackEvent('restaurants_listed', { dish_id: dishId || null, count: found.length });
   }, [dishName, dishId, router]);
   useEffect(() => { void load(); }, [load]);
+  // Another address means other restaurants nearby: search again.
+  useEffect(() => onAddressChange(() => void load()), [load]);
+
+  const { address, addresses, loading: addressLoading, refresh, select } = useCurrentAddress();
+  const [addressOpen, setAddressOpen] = useState(false);
+  const [addressRefreshing, setAddressRefreshing] = useState(false);
+  const pickAddress = (a: SwiggyAddress) => {
+    setAddressOpen(false);
+    if (a.id === address?.id) return;
+    trackEvent('address_changed', { from: 'choose' });
+    void select(a);
+  };
 
   const open = (h: MenuSearchHit) => {
     trackEvent('restaurant_chosen', { dish_id: dishId || null, rank: hits?.indexOf(h) ?? -1 });
@@ -55,6 +68,7 @@ export default function ChooseRestaurantScreen() {
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Screen>
         <TopBar title={dishName || 'Where to order'} subtitle="Restaurants near you that have it" onBack={() => router.back()} />
+        {addresses.length || addressLoading ? <AddressRow address={address} loading={addressLoading} onPress={() => setAddressOpen(true)} style={{ marginTop: 4 }} /> : null}
         {error ? (
           <ErrorBlock message={error} onRetry={load} />
         ) : !hits ? (
@@ -91,6 +105,15 @@ export default function ChooseRestaurantScreen() {
           </View>
         )}
       </Screen>
+      <AddressSheet
+        visible={addressOpen}
+        addresses={addresses}
+        currentId={address?.id}
+        onSelect={pickAddress}
+        onClose={() => setAddressOpen(false)}
+        refreshing={addressRefreshing}
+        onRefresh={() => { setAddressRefreshing(true); void refresh().finally(() => setAddressRefreshing(false)); }}
+      />
     </View>
   );
 }

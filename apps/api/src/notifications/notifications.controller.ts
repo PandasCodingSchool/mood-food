@@ -1,10 +1,11 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Put } from '@nestjs/common';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { DB, type Database } from '../core/tokens.js';
 import { notifications, users } from '../db/schema.js';
+import { applyPatch, EVENING_RANGE, MORNING_RANGE, prefsPatchSchema, readPrefs, STREAK_TIME } from './notification-prefs.js';
 import { NotificationsService } from './notifications.service.js';
 
 const createBody = z.object({
@@ -48,6 +49,21 @@ export class NotificationsController {
   async registerPushToken(@CurrentUser() user: AuthUser, @Body({ schema: pushTokenBody }) body: { token: string }) {
     await this.db.update(users).set({ pushToken: body.token }).where(eq(users.id, user.id));
     return { success: true };
+  }
+
+  /** Automatic push settings (morning / evening picks, check-in reminder, streak alert), with the allowed times. */
+  @Get('prefs')
+  async prefs(@CurrentUser() user: AuthUser) {
+    const [row] = await this.db.select({ prefs: users.notificationPrefs }).from(users).where(eq(users.id, user.id));
+    return { prefs: readPrefs(row?.prefs), ranges: { morning: MORNING_RANGE, evening: EVENING_RANGE }, streakTime: STREAK_TIME };
+  }
+
+  @Put('prefs')
+  async setPrefs(@CurrentUser() user: AuthUser, @Body({ schema: prefsPatchSchema }) body: z.infer<typeof prefsPatchSchema>) {
+    const [row] = await this.db.select({ prefs: users.notificationPrefs }).from(users).where(eq(users.id, user.id));
+    const next = applyPatch(readPrefs(row?.prefs), body);
+    await this.db.update(users).set({ notificationPrefs: next }).where(eq(users.id, user.id));
+    return { prefs: next };
   }
 
   @Patch('read')

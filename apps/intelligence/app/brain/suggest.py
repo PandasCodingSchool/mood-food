@@ -48,7 +48,9 @@ def _fingerprint(user_id: str) -> list:
     orders = brain_orders.load(user_id)
     # Today's check-in shapes the picks (live_state), so a new one must not be served stale picks.
     checkin = live_state._todays_checkin(user_id, datetime.now(timezone.utc).date().isoformat())
-    return [checkin, len(orders), orders[-1].get("ordered_at") if orders else None,
+    from app.learning import exposure
+
+    return [checkin, len(orders), orders[-1].get("ordered_at") if orders else None, exposure.fingerprint(user_id),
             len(store.get_usage(user_id, "grocery_orders", {}) or {}), int(store.get_usage(user_id, "games_finished", 0) or 0),
             store.get_usage(user_id, "last_craving_day"), (store.get_usage(user_id, "house_state", {}) or {}).get("house")]
 
@@ -146,13 +148,15 @@ def _apply_cross_mode(ranked: list, cross: Optional[dict]) -> tuple[list, dict[s
 
 async def suggest(user_id: str, *, slot: Optional[str] = None, daytype: Optional[str] = None, weather: Optional[str] = None,
                   count: int = 3, address_id: Optional[str] = None, user_token: Optional[str] = None,
-                  refresh: bool = False) -> dict[str, Any]:
+                  refresh: bool = False, preferences: Optional[dict] = None) -> dict[str, Any]:
+    """``preferences``: their saved limits and tastes (API user_preferences: dietary_restrictions, allergies,
+    cuisine_types). Diet and allergies are hard filters in the shortlist; cuisines score."""
     from starlette.concurrency import run_in_threadpool
 
     from app.brain.notes import notes
     from app.decisions import engine
     from app.learning import live_state, runs
-    from app.schemas.request import RecommendationConfig, RecommendationRequest, UserContext
+    from app.schemas.request import Preferences, RecommendationConfig, RecommendationRequest, UserContext
     from app.services import live_cards, recommender
     from app.services.shortlist import build_scored_shortlist
 
@@ -161,7 +165,9 @@ async def suggest(user_id: str, *, slot: Optional[str] = None, daytype: Optional
     slot = slot or meal_slot(now.hour)
     daytype = daytype or ("weekend" if now.weekday() >= 5 else "weekday")
     cross = _cross_mode_inputs(user_id, slot, now)
-    key = hashlib.sha1(json.dumps([_fingerprint(user_id), slot, daytype, weather, count, address_id, cross], default=str).encode()).hexdigest()[:16]
+    prefs = Preferences.model_validate({k: v for k, v in (preferences or {}).items() if k in Preferences.model_fields})
+    key = hashlib.sha1(json.dumps([_fingerprint(user_id), slot, daytype, weather, count, address_id, cross, prefs.model_dump()],
+                                  default=str).encode()).hexdigest()[:16]
     cache = store.get_usage(user_id, CACHE_KEY, {}) or {}
     hit = cache.get(key)
     if hit and not refresh and time.time() - hit["at"] < CACHE_TTL_S:
@@ -180,7 +186,7 @@ async def suggest(user_id: str, *, slot: Optional[str] = None, daytype: Optional
     situational = {"time_of_day": slot, "day_of_week": weekday_name, "delivery_preferred": True,
                    **({"weather": weather} if weather else {}),
                    **({"occasion": OCCASION_SITUATION[occasion]} if occasion in OCCASION_SITUATION else {})}
-    ctx = UserContext.model_validate({"mood": {"primary": NO_MOOD}, "situational": situational})
+    ctx = UserContext.model_validate({"mood": {"primary": NO_MOOD}, "situational": situational, "preferences": prefs.model_dump()})
     request_id = f"sos-{uuid.uuid4().hex[:12]}"
     body = RecommendationRequest(user_context=ctx, user_id=user_id, request_id=request_id,
                                  recommendation_config=RecommendationConfig(count=max(count, 3), mode="sos"))

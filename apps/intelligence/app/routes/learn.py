@@ -179,6 +179,7 @@ async def twin_taste(user_id: str, count: int = 6) -> dict:
                 "dish_id": dish_id,
                 "dish_name": DISHES_BY_ID[dish_id].name if dish_id in DISHES_BY_ID else dish_id,
                 "loved_by": n,
+                "image_url": (DISHES_BY_ID[dish_id].image_url or None) if dish_id in DISHES_BY_ID else None,
             }
             for dish_id, n in ranked
         ],

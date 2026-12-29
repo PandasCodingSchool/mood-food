@@ -2,12 +2,15 @@
 // "Suggested for you" and how suggestions performed. The intelligence service
 // owns all of it (and caches its JEV / LLM judgements by evidence); this proxy
 // adds the user, their Swiggy token for live cards, and drops a rejected token.
-import { Body, Controller, Get, HttpCode, Logger, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Logger, Post } from '@nestjs/common';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { fail } from '../common/http.js';
 import { RateLimit } from '../common/rate-limit.js';
+import { DB, type Database } from '../core/tokens.js';
+import { userPreferences } from '../db/schema.js';
 import { IntelligenceService, UpstreamError } from '../intelligence/intelligence.service.js';
 import { SwiggyTokensService } from '../swiggy/swiggy-tokens.service.js';
 
@@ -25,9 +28,14 @@ export const suggestSchema = z
   })
   .default({});
 
-/** Pure: the intelligence service's suggest body from the app's request. */
-export function suggestBody(input: z.infer<typeof suggestSchema>) {
+type SavedPreferences = { diets: string[]; allergies: string[]; cuisines: string[] };
+
+/** Pure: the intelligence service's suggest body from the app's request, with their saved limits and tastes
+ *  (diet and allergies are hard filters there; without them "Suggested for you" could show what they can't eat). */
+export function suggestBody(input: z.infer<typeof suggestSchema>, prefs?: SavedPreferences | null) {
+  const hasPrefs = !!prefs && (prefs.diets.length > 0 || prefs.allergies.length > 0 || prefs.cuisines.length > 0);
   return {
+    ...(hasPrefs && { preferences: { dietary_restrictions: prefs.diets, allergies: prefs.allergies, cuisine_types: prefs.cuisines } }),
     ...(input.swiggyAddressId && { swiggy_address_id: input.swiggyAddressId }),
     ...(input.slot && { slot: input.slot }),
     ...(input.daytype && { daytype: input.daytype }),
@@ -42,6 +50,7 @@ export class BrainController {
   private readonly log = new Logger('Brain');
 
   constructor(
+    @Inject(DB) private readonly db: Database,
     private readonly intelligence: IntelligenceService,
     private readonly tokens: SwiggyTokensService,
   ) {}
@@ -58,8 +67,12 @@ export class BrainController {
   @Post('suggest')
   @HttpCode(200)
   async suggest(@CurrentUser() user: AuthUser, @Body({ schema: suggestSchema }) body: z.infer<typeof suggestSchema>) {
-    const swiggyToken = await this.tokens.activeToken(user.id);
-    return this.call('POST', `/api/brain/${encodeURIComponent(user.id)}/suggest`, user.id, suggestBody(body), swiggyToken);
+    const [swiggyToken, [prefs]] = await Promise.all([
+      this.tokens.activeToken(user.id),
+      this.db.select({ diets: userPreferences.diets, allergies: userPreferences.allergies, cuisines: userPreferences.cuisines })
+        .from(userPreferences).where(eq(userPreferences.userId, user.id)),
+    ]);
+    return this.call('POST', `/api/brain/${encodeURIComponent(user.id)}/suggest`, user.id, suggestBody(body, prefs), swiggyToken);
   }
 
   /** How suggestions performed: followed by an order, exact / similar, stretch accepted. */

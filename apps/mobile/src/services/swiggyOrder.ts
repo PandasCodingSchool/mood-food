@@ -433,6 +433,48 @@ export async function searchMenu(query: string, addressId: string): Promise<Menu
   }
 }
 
+export interface RestaurantHit {
+  id: string;
+  name: string;
+  rating: number | null;
+  etaMin: number | null;
+  distanceKm: number | null;
+  cuisines: string[];
+  imageUrl: string | null;
+  isOpen: boolean;
+  costForTwo: number | null;
+}
+
+/** Live Swiggy restaurants matching `query` that deliver to the address, open ones first. Never throws. */
+export async function searchRestaurants(query: string, addressId: string): Promise<RestaurantHit[]> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/swiggy/restaurants`, {
+      method: 'POST',
+      headers: await getHeaders(),
+      body: JSON.stringify({ query, address_id: addressId }),
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    if (!data.success) return [];
+    const hits = ((data.restaurants as Record<string, unknown>[]) || [])
+      .filter((r) => r.id && r.name)
+      .map((r) => ({
+        id: String(r.id),
+        name: String(r.name),
+        rating: typeof r.rating === 'number' ? r.rating : null,
+        etaMin: typeof r.eta_min === 'number' ? r.eta_min : null,
+        distanceKm: typeof r.distance_km === 'number' ? r.distance_km : null,
+        cuisines: Array.isArray(r.cuisines) ? (r.cuisines as unknown[]).map(String) : [],
+        imageUrl: (r.image_url as string | null) ?? null,
+        isOpen: r.is_open !== false,
+        costForTwo: typeof r.cost_for_two === 'number' ? r.cost_for_two : null,
+      }));
+    return hits.sort((a, b) => Number(b.isOpen) - Number(a.isOpen));
+  } catch {
+    return [];
+  }
+}
+
 export async function sendMenuChat(
   restaurantId: string,
   addressId: string,

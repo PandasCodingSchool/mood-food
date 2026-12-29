@@ -9,6 +9,7 @@ import { FlagsService } from '../flags/flags.service.js';
 import { IntelligenceService } from '../intelligence/intelligence.service.js';
 import { AnalyticsService } from '../misc/analytics.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { CHANNEL, slotKey } from './meal-push.service.js';
 
 const TICK_MS = 15 * 60_000;
 const LOCK = 'nudges:lock';
@@ -27,7 +28,7 @@ export function istDay(now: Date): { date: string; weekday: number } {
 /**
  * Nudges (food-memory PRD §5.4, D6): every 15 minutes, for active people with the `nudges` flag, ask the
  * intelligence service whether one useful nudge is due (it decides, from templates, and knows mutes and hours) and
- * deliver it as an in-app + push notification. At most one per person per IST day (Redis), one instance at a time.
+ * deliver it as a push notification (not in the in-app list). At most one per person per IST day (Redis), one instance at a time.
  */
 @Injectable()
 export class NudgesService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -73,6 +74,9 @@ export class NudgesService implements OnApplicationBootstrap, OnModuleDestroy {
       if (!(await this.flags.isOn('nudges', userId))) return false;
       const key = `nudge:${userId}:${istDay(now).date}`;
       if (await this.redis.get(key)) return false;
+      // The evening meal pick already went today: one evening message is enough.
+      const sentPick = await this.redis.get(slotKey(userId, istDay(now).date, 'evening'));
+      if (sentPick && sentPick !== 'none') return false;
       const flags = await forwardedFlags(this.flags, userId);
       const tonight = await this.tonightSlot(userId, now);
       const out = await runWithRequestContext({ requestId: `nudge-${userId}-${now.getTime()}`, userId, flags }, () =>
@@ -81,7 +85,9 @@ export class NudgesService implements OnApplicationBootstrap, OnModuleDestroy {
       if (!out.nudge) return false;
       // Claim the day before delivering, so a slow push never doubles up.
       if ((await this.redis.set(key, out.nudge.kind, 'EX', 36 * 3600, 'NX')) !== 'OK') return false;
-      await this.notifications.create({ userId, type: 'nudge', title: out.nudge.title, body: out.nudge.body, data: { route: out.nudge.route, kind: out.nudge.kind } });
+      // Push only (automatic messages stay out of the in-app list).
+      await this.notifications.pushOnly({ userId, type: 'nudge', title: out.nudge.title, body: out.nudge.body, channelId: CHANNEL,
+        data: { route: out.nudge.route, kind: out.nudge.kind } });
       await this.analytics.track('nudge_sent', userId, { kind: out.nudge.kind });
       return true;
     } catch (err) {

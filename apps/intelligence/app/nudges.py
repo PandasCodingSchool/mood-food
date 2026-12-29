@@ -82,3 +82,35 @@ def decide(user_id: str, now: Optional[datetime] = None, tonight_slot: Optional[
             candidates.append({"kind": "weekend_loved", "title": f"{loved[0]} again?",
                                "body": f"Your household loved {loved[0]} at home. Add it to next week's plan?", "route": "/kitchen-circle"})
     return next((n for n in candidates if safe(n)), None)
+
+
+# Meal-time picks (push only, sent by the API's scheduler at the time the person chose): the top "Suggested for you"
+# dish for that meal, with its grounded reason when it keeps the content rules.
+MEAL_SLOTS = {"morning": ("breakfast", "Breakfast idea: {dish}", "Picked for your morning. Tap to see where to order it nearby."),
+              "evening": ("dinner", "Dinner tonight: {dish}?", "Picked for tonight. Tap to see where to order it nearby.")}
+
+
+async def meal_pick(user_id: str, which: str, preferences: Optional[dict] = None) -> Optional[dict]:
+    """The pick to push for ``which`` (morning | evening), or None. Never mentions mood or health."""
+    from urllib.parse import quote
+
+    from app.brain import suggest as sos
+    from app.memory import curator
+
+    if which not in MEAL_SLOTS or curator.paused(user_id):
+        return None
+    slot, title_tpl, fallback_body = MEAL_SLOTS[which]
+    out = await sos.suggest(user_id, slot=slot, count=3, preferences=preferences)
+    recs = out.get("recommendations") or []
+    if not recs:
+        return None
+    dish = recs[0].get("dish") or {}
+    name, dish_id = dish.get("name"), dish.get("id") or ""
+    if not name:
+        return None
+    reason = ((out.get("reasons") or {}).get(dish_id) or {}).get("text")
+    n = {"kind": f"meal_{which}", "title": title_tpl.format(dish=name), "body": reason or fallback_body,
+         "route": f"/order/choose?dishName={quote(name)}&dishId={quote(dish_id)}", "dish_id": dish_id or None}
+    if not safe(n):
+        n["body"] = fallback_body
+    return n if safe(n) else None

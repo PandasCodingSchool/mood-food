@@ -12,6 +12,7 @@ import { deleteAccount, fetchCurrentUser, logout, type AuthUser } from '../src/s
 import { useFlag } from '../src/hooks/useFlags';
 import { fetchPreferences, savePreferences, type UserPreferences } from '../src/services/preferences';
 import { getNudgesMuted, setNudgesMuted } from '../src/services/notifications';
+import NotificationSettings from '../src/components/NotificationSettings';
 
 type ListKey = 'diets' | 'allergies' | 'cuisines';
 
@@ -27,6 +28,7 @@ export default function SettingsScreen() {
   const [deleteError, setDeleteError] = useState('');
   const foodMemory = useFlag('memory_facts');
   const nudgesOn = useFlag('nudges');
+  const mealPush = useFlag('meal_push');
   const [nudgesMuted, setNudgesMutedState] = useState(false);
   useEffect(() => { if (nudgesOn) void getNudgesMuted().then(setNudgesMutedState); }, [nudgesOn]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -106,6 +108,7 @@ export default function SettingsScreen() {
               />,
             )}
             {section('Favourite cuisines', chips('cuisines', CUISINES))}
+            {mealPush ? section('Notifications', <NotificationSettings />) : null}
             {section(
               'Account',
               <Surface style={{ marginHorizontal: space.gutter, paddingHorizontal: 6, paddingVertical: 2 }}>

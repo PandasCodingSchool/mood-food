@@ -71,7 +71,7 @@ export async function forgetPushRegistration(): Promise<void> {
  * by user: a launch while signed out can't register, and a new account on the
  * same device needs it too.
  */
-export async function registerForPushNotificationsAsync(opts: { force?: boolean } = {}): Promise<string | null> {
+export async function registerForPushNotificationsAsync(opts: { force?: boolean; prompt?: boolean } = {}): Promise<string | null> {
   if (Platform.OS === 'web') return null;
   if (!(await getSessionId())) return null; // nothing to attach it to yet; setSessionId retries
   if (isExpoGo()) {
@@ -87,7 +87,10 @@ export async function registerForPushNotificationsAsync(opts: { force?: boolean 
 
   const { status: existingStatus } = await Notifications.getPermissionsAsync();
   let finalStatus = existingStatus;
-  if (existingStatus !== 'granted') {
+  // With meal_push on, the system prompt only comes from a tap (Home's opt-in card or Settings): asked cold, most
+  // people say no, and Android then won't ask again. Without it, as before, so order updates still reach them.
+  const prompt = opts.prompt ?? !(await import('../hooks/useFlags').then((m) => m.loadFlags()).then((f) => !!f.meal_push).catch(() => false));
+  if (existingStatus !== 'granted' && prompt) {
     const { status } = await Notifications.requestPermissionsAsync();
     finalStatus = status;
   }
@@ -101,6 +104,14 @@ export async function registerForPushNotificationsAsync(opts: { force?: boolean 
       name: 'default',
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
+      lightColor: '#f97316',
+    });
+    // Morning / evening picks and reminders (the API sends them on this channel).
+    await Notifications.setNotificationChannelAsync('meal_picks', {
+      name: 'Meal picks and reminders',
+      description: 'Your breakfast and dinner picks, check-in reminders and streak alerts',
+      importance: Notifications.AndroidImportance.HIGH,
+      vibrationPattern: [0, 200, 120, 200],
       lightColor: '#f97316',
     });
   }
@@ -127,4 +138,33 @@ export async function registerForPushNotificationsAsync(opts: { force?: boolean 
     console.error('Failed to get Expo push token:', err);
     return null;
   }
+}
+
+export type PushPermission = 'granted' | 'undetermined' | 'denied' | 'blocked' | 'unavailable';
+
+/** Where notifications stand on this device. `blocked`: denied and the system won't ask again (only Settings can). */
+export async function pushPermission(): Promise<PushPermission> {
+  if (Platform.OS === 'web' || isExpoGo()) return 'unavailable';
+  const Notifications = await loadNotificationsModule();
+  if (!Notifications) return 'unavailable';
+  const p = await Notifications.getPermissionsAsync();
+  if (p.status === 'granted') return 'granted';
+  if (p.status === 'denied') return p.canAskAgain ? 'denied' : 'blocked';
+  return 'undetermined';
+}
+
+/** Turn notifications on from a tap: the system prompt, or the phone's settings when it won't ask again. */
+export async function enablePush(): Promise<PushPermission> {
+  const before = await pushPermission();
+  if (before === 'unavailable' || before === 'granted') {
+    if (before === 'granted') await registerForPushNotificationsAsync({ force: true });
+    return before;
+  }
+  if (before === 'blocked') {
+    const { Linking } = await import('react-native');
+    await Linking.openSettings().catch(() => undefined);
+    return before;
+  }
+  await registerForPushNotificationsAsync({ force: true, prompt: true });
+  return pushPermission();
 }

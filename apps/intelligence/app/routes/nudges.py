@@ -34,6 +34,19 @@ async def nudge(user_id: str, body: NudgeRequest) -> dict:
     return {"nudge": n}
 
 
+class MealRequest(BaseModel):
+    which: str = Field(pattern="^(morning|evening)$")
+    # Their saved limits (API user_preferences): the pick never shows what they can't eat.
+    preferences: Optional[dict] = None
+
+
+@router.post("/api/nudges/{user_id}/meal", dependencies=[Depends(require_sync_key)])
+async def meal(user_id: str, body: MealRequest) -> dict:
+    """The meal-time pick to push now (the API decides when and keeps the limits), or null."""
+    await replay.ensure_user(user_id)
+    return {"nudge": await nudges.meal_pick(user_id, body.which, preferences=body.preferences)}
+
+
 @router.get("/api/nudges/{user_id}/settings", dependencies=[Depends(require_sync_key)])
 async def settings(user_id: str) -> dict:
     await replay.ensure_user(user_id)

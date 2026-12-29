@@ -141,4 +141,6 @@ export async function unlinkSwiggy(headers: Record<string, string>): Promise<voi
     headers,
   });
   if (!res.ok) throw new Error('Failed to unlink Swiggy');
+  // Lazy: address.ts reads aiRecommendations, which this module's callers also load.
+  void import('./address').then((m) => m.forgetAddresses()).catch(() => undefined);
 }

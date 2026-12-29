@@ -44,6 +44,8 @@ export const users = pgTable('users', {
   automationPref: varchar('automation_pref', { length: 50 }).notNull().default('balanced'),
   comfortAnchors: jsonb('comfort_anchors').$type<Array<{ food: string; trigger?: string }>>(),
   pushToken: text('push_token'),
+  /** Automatic push settings (notifications/notification-prefs.ts); null = the defaults. */
+  notificationPrefs: jsonb('notification_prefs').$type<Record<string, unknown>>(),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -525,6 +527,8 @@ export const orderHistory = pgTable(
     restaurantId: varchar('restaurant_id', { length: 255 }),
     menuItemId: varchar('menu_item_id', { length: 255 }),
     addressId: varchar('address_id', { length: 255 }),
+    /** Dish photo at the time it was ordered or saved (Swiggy/catalog URL); null for older rows. */
+    imageUrl: text('image_url'),
     createdAt: createdAt(),
   },
   (t) => [index('idx_order_history_user').on(t.userId, t.createdAt)],

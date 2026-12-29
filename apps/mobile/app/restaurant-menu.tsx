@@ -3,7 +3,7 @@
 // Without it we open on the AI menu chat like v1. The cart is synced to the
 // server-side Swiggy cart (debounced); checkout reads it back in cart mode.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { Button, DishImage, Icon, IconButton, Surface, Text, useTheme } from '@m
 import { ErrorBlock, LoadingBlock, PoweredBySwiggy } from '../src/components/v2';
 import ItemOptionsSheet from '../src/components/ItemOptionsSheet';
 import MenuChat from '../src/components/MenuChat';
+import { filterMenu } from '../src/utils/menuFilter';
 import { flushCart, getRestaurantMenu, updateCartItems, type ItemChoice, type MenuItem, type RestaurantMenu } from '../src/services/swiggyOrder';
 
 const SYNC_DEBOUNCE_MS = 400;
@@ -29,6 +30,8 @@ export default function RestaurantMenuScreen() {
     why?: string;
     initialMenuItemId?: string;
     addInitial?: string;
+    /** `menu` opens on the menu instead of the chat (e.g. a restaurant picked in search). */
+    view?: string;
   }>();
   const [menu, setMenu] = useState<RestaurantMenu | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,7 +41,11 @@ export default function RestaurantMenuScreen() {
   const [choices, setChoices] = useState<Record<string, ItemChoice>>({});
   const choicesRef = useRef<Record<string, ItemChoice>>({});
   const [picking, setPicking] = useState<string | null>(null);
-  const [view, setView] = useState<'chat' | 'menu'>(params.addInitial === '1' ? 'menu' : 'chat');
+  const [view, setView] = useState<'chat' | 'menu'>(params.addInitial === '1' || params.view === 'menu' ? 'menu' : 'chat');
+  // Search inside this menu (filters what's loaded; no network).
+  const [menuSearchOpen, setMenuSearchOpen] = useState(false);
+  const [menuQuery, setMenuQuery] = useState('');
+  const [chatDraft, setChatDraft] = useState<string | undefined>(undefined);
   const [section, setSection] = useState(0);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingCart = useRef<Record<string, number> | null>(null);
@@ -168,8 +175,15 @@ export default function RestaurantMenuScreen() {
     const pick = params.initialMenuItemId ? allItems[params.initialMenuItemId] : undefined;
     return pick ? [{ title: 'Your match', note: 'Picked for your mood', items: [pick] }, ...cats.map((c) => ({ ...c, note: '' }))] : cats.map((c) => ({ ...c, note: '' }));
   }, [menu, allItems, params.initialMenuItemId]);
+  const searching = menuSearchOpen && menuQuery.trim().length > 0;
+  const shownSections = useMemo(() => (searching ? filterMenu(menu?.categories ?? [], menuQuery).map((c) => ({ ...c, note: '' })) : sections),
+    [searching, menu, menuQuery, sections]);
+  const closeMenuSearch = () => { setMenuSearchOpen(false); setMenuQuery(''); };
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const total = Object.entries(cart).reduce((a, [id, q]) => a + (choices[id]?.unitPrice ?? allItems[id]?.price ?? 0) * q, 0);
+
+  const mainId = Object.entries(cart).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const mainItem = mainId ? allItems[mainId] : undefined;
 
   const toCheckout = async () => {
     if (openingCheckout) return;
@@ -192,6 +206,9 @@ export default function RestaurantMenuScreen() {
         etaMin: menu?.restaurant?.etaMin != null ? String(menu.restaurant.etaMin) : '',
         dishId: params.dishId || '',
         dishName: params.dishName || '',
+        // The main dish (most in the cart) for the order's history row: its photo and its menu item for "order again".
+        menuItemId: mainItem?.id ?? '',
+        imageUrl: mainItem?.imageUrl ?? '',
       },
     });
   };
@@ -248,13 +265,15 @@ export default function RestaurantMenuScreen() {
         {/* Sticky tabs: AI chat + menu sections */}
         <View style={{ backgroundColor: colors.solid }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: space.gutter, paddingTop: 18, paddingBottom: 8 }}>
-            <Tab label="Ask MoodFood" icon on={view === 'chat'} onPress={() => setView('chat')} />
+            <SearchTab on={menuSearchOpen} onPress={() => { if (menuSearchOpen) closeMenuSearch(); else { setMenuSearchOpen(true); setView('menu'); } }} />
+            <Tab label="Ask MoodFood" icon on={view === 'chat'} onPress={() => { closeMenuSearch(); setView('chat'); }} />
             {sections.map((s, i) => (
               <Tab
                 key={s.title + i}
                 label={s.title}
-                on={view === 'menu' && section === i}
+                on={view === 'menu' && section === i && !searching}
                 onPress={() => {
+                  closeMenuSearch();
                   setView('menu');
                   setSection(i);
                   const y = sectionY.current[i];
@@ -264,6 +283,23 @@ export default function RestaurantMenuScreen() {
               />
             ))}
           </ScrollView>
+          {menuSearchOpen ? (
+            <View style={{ marginHorizontal: space.gutter, marginBottom: 8, height: 44, borderRadius: 22, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surf, borderWidth: 1, borderColor: colors.line }}>
+              <Icon name="search" size={19} tone="ink2" />
+              <TextInput
+                value={menuQuery}
+                onChangeText={setMenuQuery}
+                autoFocus
+                placeholder={`Search ${name}`}
+                placeholderTextColor={colors.ink2}
+                returnKeyType="search"
+                autoCorrect={false}
+                accessibilityLabel={`Search the ${name} menu`}
+                style={{ flex: 1, height: '100%', color: colors.ink, fontFamily: 'Geist_400Regular', fontSize: 15 }}
+              />
+              <IconButton icon="close" label="Close menu search" size={30} onPress={closeMenuSearch} />
+            </View>
+          ) : null}
         </View>
 
         {loading ? (
@@ -279,13 +315,21 @@ export default function RestaurantMenuScreen() {
               getItem={(id) => allItems[id]}
               onSuggestedItemAdd={addItem}
               onExploreMenu={() => setView('menu')}
+              draft={chatDraft}
               bottomInset={count > 0 && !chatTyping ? 128 : 0}
               keyboardOpen={chatTyping}
             />
           </View>
         ) : (
-          sections.map((s, si) => (
-            <View key={s.title + si} onLayout={(e) => (sectionY.current[si] = e.nativeEvent.layout.y)}>
+          searching && shownSections.length === 0 ? (
+            <Surface radius={20} padding={18} style={{ marginHorizontal: space.gutter, marginTop: 14, alignItems: 'center', gap: 10 }}>
+              <Text variant="body14" tone="ink2" align="center">{`No “${menuQuery.trim()}” on this menu.`}</Text>
+              <Pressable onPress={() => { const q = menuQuery.trim(); closeMenuSearch(); setChatDraft(`Do you have something like ${q}?`); setView('chat'); }} accessibilityRole="button">
+                <Text variant="button13" tone="accText">Ask MoodFood instead</Text>
+              </Pressable>
+            </Surface>
+          ) : shownSections.map((s, si) => (
+            <View key={s.title + si} onLayout={(e) => { if (!searching) sectionY.current[si] = e.nativeEvent.layout.y; }}>
               <View style={{ paddingHorizontal: space.page, paddingTop: 22, paddingBottom: 10, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
                 <Text variant="title19">{s.title}</Text>
                 {s.note ? <Text variant="micro12" tone="ink2">{s.note}</Text> : null}
@@ -325,6 +369,21 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
       <Text variant="micro11" tone="ink2">{label}</Text>
       <Text variant="bodyStrong14" style={{ marginTop: 2 }} color={color}>{value}</Text>
     </Surface>
+  );
+}
+
+function SearchTab({ on, onPress }: { on: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={on ? 'Close menu search' : 'Search this menu'}
+      accessibilityState={{ selected: on }}
+      style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line, backgroundColor: on ? colors.ink : colors.surf }}
+    >
+      <Icon name="search" size={18} color={on ? colors.solid : colors.ink} />
+    </Pressable>
   );
 }
 

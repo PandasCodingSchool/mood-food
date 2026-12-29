@@ -20,6 +20,7 @@ import { SwiggyModule } from './swiggy/swiggy.module.js';
 import { RequestContextInterceptor } from './common/request-context.js';
 import { FlagsModule } from './flags/flags.controller.js';
 import { MemoryModule } from './memory/memory.controller.js';
+import { AssistantModule } from './assistant/assistant.controller.js';
 import { HaldiModule } from './haldi/haldi.controller.js';
 import { YourFoodModule } from './your-food/your-food.controller.js';
 import { NudgesModule } from './nudges/nudges.controller.js';
@@ -43,6 +44,7 @@ import { NudgesModule } from './nudges/nudges.controller.js';
     FlagsModule,
     MemoryModule,
     HaldiModule,
+    AssistantModule,
     YourFoodModule,
     NudgesModule,
   ],
