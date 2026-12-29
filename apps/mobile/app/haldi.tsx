@@ -138,6 +138,12 @@ export default function HaldiScreen() {
           </View>
         ) : null}
         {/* A clarifying question: its answers are tappable replies (only on the latest message). */}
+        {m.role === 'haldi' && i === messages.length - 1 && m.answer && !m.answer.recommendations.length && !m.answer.question && !m.answer.action
+          && messages[i - 1]?.role === 'user' ? (
+          // No dish came back for what they asked: let them look for it themselves, with their words as the query.
+          <Button label="Search for it yourself" size="sm" variant="glass" iconLeft="search"
+            onPress={() => router.push({ pathname: '/search', params: { from: 'haldi', q: messages[i - 1].text.replace(/^🎙\s*/, '').slice(0, 80) } })} />
+        ) : null}
         {m.role === 'haldi' && i === messages.length - 1 && m.answer?.question ? (
           <View style={{ width: '88%', gap: 6 }}>
             <Text variant="caption13" tone="ink2">{m.answer.question.text}</Text>
