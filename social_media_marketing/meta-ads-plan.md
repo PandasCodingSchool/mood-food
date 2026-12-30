@@ -7,11 +7,11 @@ Written 24 Dec 2026. Covers January to March 2027. City: **Bengaluru**.
 | When | Campaign | Goal |
 | --- | --- | --- |
 | Now, while the app is not public on Play | **Leads**, sending people to the moodfood.fun waitlist | Sign-ups, and learning which message works |
-| After the public Play Store launch | **App promotion** (app installs), Android only | Installs that reach a first recommendation |
+| After the public Play Store launch | **Traffic** (link clicks) to the Play listing, Android only, no Meta SDK | Installs that reach a first recommendation |
 
 Run **one campaign with one ad set** at a time. This budget is too small to split.
 
-The Play listing for `com.pank1999.moodfood` returned "not found" on 24 Dec 2026, so install ads cannot run yet.
+The Play listing for `com.pank1999.moodfood` returned "not found" on 24 Dec 2026, so ads to the listing cannot run yet.
 
 ## Budget
 
@@ -35,9 +35,9 @@ These are planning estimates, not promises.
 | Waitlist sign-ups | ₹30–80 (our assumption, no benchmark found) | 50–140 |
 | App installs | ₹25–60 | 140–340 |
 
-The install range starts from a median Meta cost per install of about ₹24 across 39 India-based apps ([Linkrunner, May–Jul 2026](https://linkrunner.io/tools/cost-per-install-benchmark)). It is not food-specific, and the upper end is our allowance for a new, small account.
+The install range is for ads optimised for installs. Ours will optimise for link clicks, so expect the upper end or worse. The range starts from a median Meta cost per install of about ₹24 across 39 India-based apps ([Linkrunner, May–Jul 2026](https://linkrunner.io/tools/cost-per-install-benchmark)). It is not food-specific, and the upper end is our allowance for a new, small account.
 
-Meta usually needs about 50 results a week per ad set to finish its learning phase. In January, ₹140 a day will probably not get there, so expect "Learning limited" and uneven daily numbers. In the install phase, ₹280 a day gets there only if an install costs about ₹39 or less. Judge by the week, not the day.
+Meta usually needs about 50 results a week per ad set to finish its learning phase. In January, ₹140 a day will probably not get there, so expect "Learning limited" and uneven daily numbers. In the install phase the result Meta learns from is a link click, which is cheaper and easier to reach, but a click is not an install. Judge by the week, not the day.
 
 This budget buys learning and first users. It will not produce large growth.
 
@@ -63,9 +63,8 @@ The Play closed test starts on 25 Dec 2026. Dates after it depend on Google's re
 | 4 Jan | Waitlist ads start |
 | 7 Jan | 14th day of the closed test |
 | 8 Jan | Apply for Play production access (review can take 7 days) |
-| By 15 Jan | Upload a build with the Meta SDK. Updating the app during or after the test is fine as long as testers stay opted in |
 | 18–25 Jan | Expected public release |
-| 1 Feb | App install ads start |
+| 1 Feb | Click ads to the Play listing start |
 
 If production access is delayed or refused, keep the waitlist campaign running at ₹5,000 a month until the listing is public.
 
@@ -106,20 +105,40 @@ If cost per sign-up stays above ₹80, fix the landing page and hook before spen
 
 ## Phase 2: app installs (from 1 Feb, ₹10,000 a month)
 
+**Decision (30 Dec 2026): no Meta SDK for now.** The app sends nothing to Meta. We buy link clicks to the Play listing and count installs by campaign in Play Console.
+
 ### Before spending
 
 - [ ] Play listing public, crash reporting on
-- [ ] Register the app with Meta and add the Meta SDK (check `react-native-fbsdk-next` works with Expo SDK 57 first), or use a measurement partner
-- [ ] Send only: install, app open, sign-up completed, recommendation viewed, order placed
-- [ ] **Never send mood, diet, allergy, location or order contents to Meta.** The privacy policy says mood data is not used for advertising outside MoodFood
-- [ ] Update the privacy policy, in-app consent, Play Data safety form and advertising ID declaration
+- [ ] Create one tagged Play link per ad (below), open each on an Android phone and check it lands on the listing
+- [ ] Check that Ads Manager accepts the Play link in a Traffic campaign without a registered app. If not, send clicks to moodfood.fun with a tagged Play button
 - [ ] Email the waitlist the store link first. It is free
 
 ### Campaign
 
-App promotion → Android → optimise for installs. Reuse the two best January angles and add one new video. CTA: "Install now".
+Traffic → Android only → optimise for link clicks. Reuse the two best January angles and add one new video. CTA: "Download" or "Learn more", whichever Ads Manager offers.
 
-Check the minimum daily budget Ads Manager shows for this setup. If it is above ₹280, keep a Traffic campaign pointing at the Play listing instead.
+### Tagged links
+
+Put the ad name in `utm_campaign`, so installs can be compared ad by ad:
+
+```
+https://play.google.com/store/apps/details?id=com.pank1999.moodfood&referrer=utm_source%3Dmeta%26utm_medium%3Dpaid%26utm_campaign%3Dfeb_pain_v1
+```
+
+Change only `feb_pain_v1` for each ad (for example `feb_demo_v1`). Keep the `%3D` and `%26` as they are.
+
+### Measuring
+
+In Play Console, open the store listing acquisition report and break it down by UTM campaign. Cost per install = Ads Manager spend for that ad ÷ installs for its campaign.
+
+- Play Console data arrives a few days late and may hide very small numbers. Judge by the week.
+- Installs from people who see the ad and search for the app later are not credited to it.
+- Meta cannot optimise for installs this way. Pause an ad with many clicks but few installs.
+
+### When to reconsider the SDK
+
+Add it only if cost per install stays above ₹50 after new creatives and the product targets below are met. It would need privacy policy, consent and Play Data safety changes first. Never send mood, diet, allergy, location or order contents to Meta.
 
 ## Phase 3: improve (March)
 
@@ -131,7 +150,7 @@ Move to the next step only if the numbers support it.
 | Installs that view a recommendation | Over 50% | Fix onboarding before buying more installs |
 | Users who return on day 7 | Over 10% | Pause ads and fix the product |
 
-If all three pass, try optimising for "recommendation viewed", or widen the area beyond Bengaluru. Stay within ₹10,000.
+The last two come from our own database for all users, not per ad. If all three pass, widen the area beyond Bengaluru, or reconsider the SDK. Stay within ₹10,000.
 
 ## Weekly review (30 minutes, every Monday)
 
