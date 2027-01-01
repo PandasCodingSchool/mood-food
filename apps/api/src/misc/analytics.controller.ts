@@ -22,11 +22,17 @@ export function coarseIp(ip: string | undefined | null): string | null {
   const head = ip.split('::')[0].split(':').filter(Boolean).slice(0, 3);
   return head.length ? `${head.join(':')}::` : null;
 }
+/** Ad tracking is optional: a bad value is dropped, never a reason to refuse a sign-up. */
+const utm = z.string().trim().max(100).nullish().catch(null);
 const waitlistBody = z.object({
   name: z.string({ error: 'Name and email are required' }).trim().min(1, 'Name and email are required').max(255),
   email: z.email('Name and email are required').trim().toLowerCase().max(255),
   city: z.string().trim().max(255).nullish(),
   cuisine: z.string().trim().max(50).nullish(),
+  utmSource: utm,
+  utmMedium: utm,
+  utmCampaign: utm,
+  utmContent: utm,
 });
 const eventBody = z.object({
   event: z.string({ error: 'Event name is required' }).max(100).regex(EVENT_NAME, 'Event names are object_action in snake_case'),

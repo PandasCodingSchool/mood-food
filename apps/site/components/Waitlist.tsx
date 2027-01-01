@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from 'react';
 import { Icon } from '@/components/Icon';
 import { API_URL, EARLY_ACCESS_SPOTS } from '@/lib/config';
+import { readAttribution } from '@/lib/attribution';
 import { DOORS, type Door } from '@/lib/home';
+import { trackLead } from '@/lib/pixel';
 import { refreshWaitlistCount, spotsLeft, useWaitlistCount } from './EarlyAccess';
 
 type State =
@@ -31,9 +33,10 @@ export function Waitlist() {
       const res = await fetch(`${API_URL}/waitlist`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email: form.get('email'), city: form.get('city') || null }),
+        body: JSON.stringify({ name, email: form.get('email'), city: form.get('city') || null, ...readAttribution() }),
       });
       if (res.ok) {
+        trackLead();
         // Position = the real count right after joining (includes this sign-up).
         void fetch(`${API_URL}/analytics`, {
           method: 'POST',

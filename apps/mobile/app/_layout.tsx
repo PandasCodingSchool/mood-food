@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { ThemeProvider } from '../src/context/ThemeContext';
 import { LiveMoodProvider } from '../src/context/LiveMood';
+import { usePhonePortrait } from '../src/hooks/usePhonePortrait';
 import { usePushNotifications } from '../src/hooks/usePushNotifications';
 import { Component, type ReactNode } from "react";
 import { View, Text } from "react-native";
@@ -50,6 +51,7 @@ class ErrorBoundary extends Component<
 
 export default function RootLayout() {
   usePushNotifications();
+  usePhonePortrait();
 
   const [fontsLoaded] = useFonts({
     Nunito_400Regular,
